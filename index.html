@@ -263,7 +263,7 @@ dialog::backdrop{background:#0005}
 .dtop .ko{color:var(--mute);margin:6px 0 4px;font-size:16px}
 .au2{border:0;background:none;padding:0;color:var(--mute);border-bottom:1.5px dotted var(--mute);font-size:17px;text-align:left}
 .au2 small{font-size:13px}
-.hbtn{border:0;background:none;font-size:30px;color:#ef7aa0;padding:0 2px;line-height:1}
+.hbtn{border:0;background:none;font-size:27px;color:#ef7aa0;padding:0 2px;line-height:1}
 .hbtn.off{color:color-mix(in srgb,var(--line) 25%,transparent)}
 .lbl{font-size:14px;color:var(--mute);margin:0 0 8px}
 .stp{display:flex;align-items:center;justify-content:center;gap:18px}
@@ -568,7 +568,7 @@ function openBook(id){
   const right=el('div');right.append(el('h2',{text:b.title||nm(b)}));if(b.ko)right.append(el('p',{cls:'ko',text:b.ko}));
   if(b.author)right.append(el('button',{cls:'au2',on:{click:()=>{dlg.close();F={...F0(),author:b.author};FOLDER='';go('lib')}}},b.author,el('small',{text:`${b.authorKo?` (${b.authorKo})`:''} · 작품 ${nWorks}`})));
   const tg=el('div',{cls:'tags'});if(b.genre)tg.append(el('span',{cls:'tag',text:b.genre}));if(b.era)tg.append(el('span',{cls:'tag',text:b.era}));right.append(tg);
-  const hr=el('div');[1,2,3,4,5].forEach(i=>hr.append(el('button',{cls:'hbtn'+(i>(b.rating||0)?' off':''),'aria-label':i+'점',on:{click:()=>{b.rating=b.rating===i?i-1:i;saveBook(b);openBook(id)}}},'♥')));right.append(hr);
+  const hr=el('div',{style:'white-space:nowrap'});[1,2,3,4,5].forEach(i=>hr.append(el('button',{cls:'hbtn'+(i>(b.rating||0)?' off':''),'aria-label':i+'점',on:{click:()=>{b.rating=b.rating===i?i-1:i;saveBook(b);openBook(id)}}},'♥')));right.append(hr);
   if(b.status==='done'&&b.finishedAt){const[y,m,d]=b.finishedAt.split('-');right.append(el('p',{cls:'hint',style:'margin:2px 0 0',text:`${y}년 ${+m}월 ${+d}일 완독`}))}
   const cv=coverEl(b);cv.style.width='118px';B.append(el('div',{cls:'dtop'},cv,right));
   const stb=el('div',{cls:'tags'});Object.entries(ST).forEach(([k,v])=>stb.append(el('button',{cls:'pill'+(b.status===k?' on':''),on:{click:()=>{setStatus(b,k);saveBook(b);openBook(id)}}},v)));
@@ -905,7 +905,7 @@ function openVS(t){VT=t;$$('#vs [data-t]').forEach(x=>x.classList.toggle('on',x.
     const bi=el('input',{type:'file',accept:'.json,application/json',hidden:true});bi.onchange=async()=>{const f=bi.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.books)Object.assign(books,o.books);for(const[k,v]of Object.entries(o.ch||{}))await idb.set(k,v);if(o.deco){DECO=o.deco;await idb.set('deco',DECO)}persist();render();toast('불러왔어요')}catch(x){toast('백업 파일을 읽지 못했어요')}};
     B.append(el('div',{cls:'foot',style:'justify-content:flex-start'},el('button',{cls:'pill',on:{click:async()=>{const all={books,ch:{},deco:DECO};try{for(const k of await idb.keys())if(String(k).startsWith('ch:'))all.ch[k]=await idb.get(k)}catch(e){}const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'})),download:'소설서재-백업-'+today()+'.json'});document.body.append(a);a.click();a.remove()}}},'백업 파일 받기'),el('label',{cls:'pill',style:'color:var(--ink)'},'백업 불러오기',bi)));
   }
-  if(!vs.open)vs.showModal();B.scrollTop=0;
+  if(!vs.open)vs.showModal();vs.scrollTop=0;B.scrollTop=0;
 }
 $('#mascotBtn').onclick=()=>openVS('screen');
 function shrink(f,max){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/png'))};img.onerror=rej;img.src=URL.createObjectURL(f)})}
