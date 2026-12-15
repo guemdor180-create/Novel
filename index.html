@@ -423,14 +423,15 @@ INTRO_KO: 작품 소개 전체를 자연스러운 한국어로 번역`;
   const o=tagged(t);
   return {title:o.TITLE||'',ko:o.KO||'',author:o.AUTHOR||'',authorKo:o.AUTHOR_KO||'',genre:GEN.find(g=>(o.GENRE||'').includes(g))||'',era:ERA.find(g=>(o.ERA||'').includes(g))||'',total:parseInt(o.TOTAL)||0,complete:/예|true|완결/.test(o.COMPLETE||''),keywords:(o.KEYWORDS||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean).slice(0,8),introSrc:o.INTRO_SRC||'',intro:o.INTRO_KO||''};
 }
-async function fetch52Shuku(url,signal){
-  // GitHub Pages에서는 52shuku.net을 직접 읽을 수 없는 CORS 제한이 있으므로
-  // CORS 프록시를 통해 HTML 원문을 가져온 뒤 브라우저에서 직접 파싱한다.
+async function fetchWebNovel(rawUrl,signal){
+  // 이미 colomo 프록시 주소가 붙어 들어온 경우 원본 URL만 분리
+  const url=rawUrl.replace(/^https?:\/\/syosetu\.colomo\.dev\//i,'').trim();
   const target=encodeURIComponent(url);
   const proxies=[
+    'https://syosetu.colomo.dev/'+url,
     'https://api.allorigins.win/raw?url='+target,
     'https://corsproxy.io/?url='+target,
-    'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url)
+    'https://api.codetabs.com/v1/proxy?quest='+target
   ];
   let last='';
   for(const proxy of proxies){
@@ -438,33 +439,65 @@ async function fetch52Shuku(url,signal){
       const r=await fetch(proxy,{signal,cache:'no-store'});
       if(!r.ok)throw new Error('프록시 응답 '+r.status);
       const html=await r.text();
-      if(!html||html.length<500||/Just a moment|Enable JavaScript and cookies|Cloudflare Ray ID/i.test(html))
+      if(!html||html.length<400||/Just a moment|Enable JavaScript and cookies|Cloudflare Ray ID/i.test(html))
         throw new Error('사이트 본문을 받지 못했어요');
       const doc=new DOMParser().parseFromString(html,'text/html');
-      const article=doc.querySelector('article#nr1.article-content, article.article-content');
-      if(!article)throw new Error('본문 영역(article#nr1.article-content)을 찾지 못했어요');
+
+      // 1. HTML 내 실제 '다음 화' 링크(下一页 / 下一章 등) 탐색
+      let next='';
+      const nextA=[...doc.querySelectorAll('a')].find(a=>
+        /^(?:下一页|下一章|下一节|下一回|下章|后一页|后一章)$/.test(a.textContent.replace(/\s+/g,''))
+      );
+      if(nextA){
+        let href=(nextA.getAttribute('href')||'').replace(/^https?:\/\/syosetu\.colomo\.dev\//i,'').trim();
+        if(href&&!href.startsWith('javascript:')){
+          try{
+            const resolved=new URL(href,url).href;
+            if(!/\/(?:index|list)\.html?$/i.test(resolved)&&resolved!==url)next=resolved;
+          }catch(e){}
+        }
+      }
+      // 링크를 못 찾았을 경우 URL 숫자 패턴(+1)으로 폴백
+      if(!next){
+        const m=url.match(/_(\d+)\.html(?=$|[?#])/i);
+        if(m)next=url.replace(/_(\d+)\.html(?=$|[?#])/i,(_,n)=>'_'+(Number(n)+1)+'.html');
+        else if(/\.html(?=$|[?#])/i.test(url))next=url.replace(/\.html(?=$|[?#])/i,'_2.html');
+      }
+
+      // 2. 본문 영역 파싱 (52shuku 및 범용 중국 웹소설 사이트)
+      const article=doc.querySelector('article#nr1.article-content, article.article-content, #nr1, #content, #chaptercontent, .content');
+      if(!article)throw new Error('본문 영역을 찾지 못했어요');
       article.querySelectorAll('script,style,iframe,.nav,.footer,.page,#lineCorrect,a[href*="52shuku"],a[href*="ranking"],a[href*="search"]').forEach(x=>x.remove());
       const title=(doc.querySelector('h1')?.textContent||doc.title||'').trim();
-      const paras=[...article.querySelectorAll('p')].map(x=>x.textContent.replace(/\s+/g,' ').trim()).filter(x=>x.length>0);
-      const cleaned=paras.filter(x=>!/^目录$|^上一页$|^下一页$|^尾页$/.test(x));
+      let paras=[...article.querySelectorAll('p')].map(x=>x.textContent.replace(/\s+/g,' ').trim()).filter(x=>x.length>0);
+      if(paras.length<3){
+        paras=article.innerText.split(/\n+/).map(s=>s.replace(/^[\s　]+|\s+$/g,'')).filter(Boolean);
+      }
+      const cleaned=paras.filter(x=>!/^目录$|^上一页$|^下一页$|^上一章$|^下一章$|^尾页$/.test(x));
       if(cleaned.length<3)throw new Error('본문 문단이 충분하지 않아요');
-      const m=url.match(/_(\d+)\.html(?=$|[?#])/i);
-      let next='';
-      if(m)next=url.replace(/_(\d+)\.html(?=$|[?#])/i,(_,n)=>'_'+(Number(n)+1)+'.html');
-      else next=url.replace(/\.html(?=$|[?#])/i,'_2.html');
-      return {title,novel:title,num:(title.match(/\((\d+)\)\s*$/)||[])[1]*1||0,next,paras:cleaned};
+      return {title,novel:title,num:(title.match(/[第\(（](\d+)[章话\)）]/)||[])[1]*1||0,next,paras:cleaned};
     }catch(e){
       if(e.name==='AbortError')throw e;
       last=e.message||String(e);
     }
   }
-  throw new Error('52书库 페이지를 가져오지 못했어요. 네트워크 또는 프록시 접근이 차단됐어요. ('+last+')');
+  throw new Error('페이지를 가져오지 못했어요. 네트워크 또는 프록시 접근이 차단됐어요. ('+last+')');
 }
 async function fetchCh(b,n,url,signal){
-  if(/^https?:\/\/(?:www\.)?52shuku\.net\//i.test(url)){
-    const f=await fetch52Shuku(url,signal);
-    if(b&&n){b.chUrls=b.chUrls||{};b.chUrls[n]=url;if(f.next)b.chUrls[n+1]=f.next;saveBook(b,true)}
-    return f;
+  if(!jj(url)){
+    try{
+      const f=await fetchWebNovel(url,signal);
+      if(b&&n){
+        b.chUrls=b.chUrls||{};
+        b.chUrls[n]=url.replace(/^https?:\/\/syosetu\.colomo\.dev\//i,'').trim();
+        if(f.next)b.chUrls[n+1]=f.next;
+        saveBook(b,true);
+      }
+      return f;
+    }catch(e){
+      if(e.name==='AbortError')throw e;
+      // 프록시 파싱 실패 시 기존 Gemini url_context 방식으로 폴백
+    }
   }
   const t=await gem(`다음 주소의 중국 웹소설 회차 페이지를 열어라: ${url}
 본문만 원문(중국어) 그대로, 한 글자도 바꾸거나 요약하지 말고 옮겨라. 메뉴, 광고, 작가의 말, 댓글은 빼라.
@@ -479,7 +512,7 @@ NEXT: 다음 화 주소 (없으면 비움)
 (문단마다 한 줄씩)`,{url:true,model:CFG.model2,signal});
   const clean=t.replace(/```[a-z]*/g,''),i=clean.indexOf('=====');
   const head=tagged(i>=0?clean.slice(0,i):clean.split('\n').slice(0,5).join('\n'));
-  const body=i>=0?clean.slice(i).replace(/^=+/,''):clean.replace(/^(NOVEL|NUM|TITLE|NEXT):.*$/gm,'');
+  const body=i>=0?clean.slice(i).replace(/^=+/,'') :clean.replace(/^(NOVEL|NUM|TITLE|NEXT):.*$/gm,'');
   const paras=body.split(/\n+/).map(s=>s.replace(/^[\s　=]+|\s+$/g,'')).filter(Boolean);
   if(paras.length<3)throw new Error('본문을 못 가져왔어요. 유료·로그인 회차이거나 Gemini가 못 여는 사이트일 수 있어요. 본문 붙여넣기로 해 주세요');
   const next=(head.NEXT||'').trim();
