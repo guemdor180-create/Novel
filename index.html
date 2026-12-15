@@ -230,6 +230,7 @@ details.box[open]>summary::before{content:"▾"}
     <div class="urow"><input type="url" id="rUrl" placeholder="회차 페이지 주소 (1화 주소면 1화부터)"><button class="pill g" id="rGo">읽기</button></div>
     <p class="rdesc">본문을 가져와 번역하고, 끝에서 다음 편으로 넘어가요. 번역한 회차는 저장돼서 다시 열면 바로 나와요.</p>
     <details><summary>주소로 안 열리면 본문 붙여넣기</summary><textarea id="rSrc" rows="6" placeholder="본문 붙여넣기 (유료 회차·막힌 사이트용)"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px">회차 <input type="number" id="rSrcN" min="1" style="width:90px"><button class="pill" id="rGoTxt">붙여넣은 본문 번역</button></div></details>
+    <button class="pill" id="impBtn" style="margin:6px 0">txt 파일 불러오기 (원문 · 번역본)</button>
     <details><summary>막힌 사이트는 북마크로 본문 복사하기</summary><p class="rdesc">아래 글을 복사해 크롬 북마크의 주소 칸에 넣고 이름을 '본문복사'로 저장하세요. 막힌 회차 페이지에서 주소창에 '본문복사'를 쳐서 누르면 본문이 복사돼요. 돌아와서 위 '본문 붙여넣기'에 붙여넣으면 돼요.</p><textarea id="bmk" rows="3" readonly></textarea><button class="pill" id="bmkCopy" style="margin-top:8px">복사</button></details>
     <button class="lnk" id="helpBtn">? READ 사용법 (도우미)</button>
     <div class="rlabel">읽던 작품</div>
@@ -586,7 +587,7 @@ function openBook(id){
   const mk=el('details');mk.append(el('summary',{},`책갈피 · 밑줄 메모${(b.marks||[]).length?' · '+b.marks.length:''}`));const mks=el('div',{cls:'marks'});
   (b.marks||[]).slice().sort((x,y)=>x.n-y.n||x.i-y.i).forEach(m=>{const memo=el('input',{type:'text',placeholder:'메모'});memo.value=m.memo||'';memo.onchange=()=>{m.memo=memo.value;saveBook(b,true)};mks.append(el('div',{},el('b',{text:`${m.n}화`}),el('div',{text:m.ko||m.src||'',style:'cursor:pointer',on:{click:()=>{dlg.close();openTab(b.id);openChapter(b,m.n,null,m.i)}}}),memo,el('button',{cls:'lnk',style:'justify-self:end;min-height:32px',on:{click:()=>{b.marks=b.marks.filter(z=>z!==m);saveBook(b,true);openBook(id)}}},'지우기')))});
   if(!(b.marks||[]).length)mks.append(el('p',{cls:'hint',text:'읽다가 문단을 누르고 책갈피를 누르면 여기 모여요'}));mk.append(mks);B.append(mk);
-  const c=el('div',{cls:'center'});c.append(el('button',{cls:'pill',style:'min-width:200px',on:{click:()=>{dlg.close();readBook(b)}}},'READ에서 읽기'));
+  const c=el('div',{cls:'center'});c.append(el('button',{cls:'pill',style:'min-width:200px',on:{click:()=>{dlg.close();readBook(b)}}},'READ에서 읽기'));c.append(el('button',{cls:'lnk',style:'font-size:15px',on:{click:()=>{dlg.close();openImport(b)}}},'txt 파일 불러오기'));
   if(/^https?:\/\//.test(b.url||''))c.append(el('a',{href:b.url,target:'_blank',rel:'noopener',style:'color:inherit;font-size:15px;text-underline-offset:3px'},'원본 사이트 열기 ↗'));B.append(c);
   const del=el('button',{cls:'pill',on:{click:()=>{if(del.dataset.c){delBook(id);dlg.close()}else{del.dataset.c=1;del.textContent='정말 지울까요?'}}}},'지우기');
   B.append(el('div',{cls:'foot'},del,el('button',{cls:'pill g',on:{click:()=>editBook(b)}},'고치기')));
@@ -712,7 +713,7 @@ async function openChapter(b,n,opt={},para){
 function busy(on){$('#rMascot').classList.toggle('busy',!!on)}
 function drawTxt(){
   if(!cur)return;const t=$('#rTxt'),marks=new Set((curB.marks||[]).filter(m=>m.n===cur.n).map(m=>m.i));
-  t.innerHTML=cur.src.map((s,i)=>{const k=cur.ko[i];const o=(VIEW.orig||selP===i)?`<div class="orig">${esc(s)}</div>`:'';const acts=selP===i?`<div class="pacts"><button class="pill" data-a="mark">${marks.has(i)?'책갈피 빼기':'책갈피'}</button><button class="pill" data-a="fix">직접 고치기</button><button class="pill" data-a="re">이 문단만 다시 번역</button></div>`:'';return `<p class="para${selP===i?' sel':''}${marks.has(i)?' mk':''}" data-i="${i}">${k?esc(applyFix(k,curB)):'<span style="opacity:.4">…</span>'}</p>${o}${acts}`}).join('');
+  t.innerHTML=cur.src.map((s,i)=>{const k=cur.ko[i];const o=(!cur.noSrc&&(VIEW.orig||selP===i))?`<div class="orig">${esc(s)}</div>`:'';const acts=selP===i?`<div class="pacts"><button class="pill" data-a="mark">${marks.has(i)?'책갈피 빼기':'책갈피'}</button><button class="pill" data-a="fix">직접 고치기</button>${cur.noSrc?'':'<button class="pill" data-a="re">이 문단만 다시 번역</button>'}</div>`:'';return `<p class="para${selP===i?' sel':''}${marks.has(i)?' mk':''}" data-i="${i}">${k?esc(applyFix(k,curB)):'<span style="opacity:.4">…</span>'}</p>${o}${acts}`}).join('');
   t.querySelectorAll('[data-a]').forEach(x=>x.onclick=e=>{e.stopPropagation();pAct(x.dataset.a,x)});
   layoutPages();
 }
@@ -769,7 +770,7 @@ function wsGl(){const b=curB||books[RB],s=$('#wsSrc').value.trim(),d=$('#wsDst')
 $('#wsGl').onclick=()=>{if(wsGl()){$('#ws').close();toast('이름표에 넣었어요 · 다음 번역부터 고정돼요')}};
 $('#wsRp').onclick=()=>{const b=curB||books[RB],w=wsWrong,d=$('#wsDst').value.trim();if(!b||!d){return}if(!w){toast('번역문에서 잘못 나온 이름을 꾹 눌러 골라야 치환할 수 있어요');return}b.repl=(b.repl||[]).filter(r=>r.from!==w);b.repl.push({from:w,to:d});saveBook(b,true);$('#ws').close();drawTxt();toast(`"${w}" → "${d}" 바꿨어요`)};
 $('#wsGo').onclick=()=>{const b=wsGl();if(!b)return;$('#ws').close();retranslate()};
-async function retranslate(){if(!curB||!cur)return;cur.ko=cur.ko.map(()=>'');cur.done=false;delete cur.titleKo;await putCh(curB.id,cur.n,cur);openChapter(curB,cur.n)}
+async function retranslate(){if(!curB||!cur)return;if(cur.noSrc){toast('불러온 번역본이라 원문이 없어서 다시 번역할 수 없어요');return}cur.ko=cur.ko.map(()=>'');cur.done=false;delete cur.titleKo;await putCh(curB.id,cur.n,cur);openChapter(curB,cur.n)}
 
 /* ---------- generic sheet ---------- */
 const shD=$('#sh');
@@ -780,7 +781,7 @@ const closeSheet=()=>shD.close();
 const fm=$('#fmenu');
 $('#fab').onclick=e=>{e.stopPropagation();if(!fm.hidden){fm.hidden=true;return}
   const b=curB||books[RB];const md=(b&&b.model)||CFG.model;
-  const items=[['나이트 모드',()=>{VIEW.night=!VIEW.night;LS.set('view',VIEW);applyView()}],['앞으로 미리 번역',openPrefetch],['다시 번역',()=>{if(!cur)return toast('먼저 한 화를 열어 주세요');retranslate()}],['새로고침',()=>{if(!cur||!curB)return toast('먼저 한 화를 열어 주세요');openChapter(curB,cur.n,{fresh:true})}],['단어장',openGloss],['이름표 제안 받기',openSuggest],[`번역 모델 · ${md===CFG.model?'기본':md}`,openModel],['재밌었던 화로',()=>{if(!cur||!curB)return;curB.favs=((curB.favs||'')+(curB.favs?'\n':'')+`${cur.n}화${cur.titleKo?' '+cur.titleKo:''}`).trim();saveBook(curB,true);toast('재밌었던 화에 넣었어요')}],['기록',()=>{const x=curB||books[RB];if(x)openBook(x.id);else toast('열린 작품이 없어요')}],['목차',openToc],['뷰어 설정',()=>openVS('viewer')],['도우미 (사용법)',openHelp]];
+  const items=[['나이트 모드',()=>{VIEW.night=!VIEW.night;LS.set('view',VIEW);applyView()}],['앞으로 미리 번역',openPrefetch],['다시 번역',()=>{if(!cur)return toast('먼저 한 화를 열어 주세요');retranslate()}],['새로고침',()=>{if(!cur||!curB)return toast('먼저 한 화를 열어 주세요');if(cur.noSrc)return toast('불러온 번역본은 새로고침할 원문이 없어요');openChapter(curB,cur.n,{fresh:true})}],['단어장',openGloss],['이름표 제안 받기',openSuggest],[`번역 모델 · ${md===CFG.model?'기본':md}`,openModel],['재밌었던 화로',()=>{if(!cur||!curB)return;curB.favs=((curB.favs||'')+(curB.favs?'\n':'')+`${cur.n}화${cur.titleKo?' '+cur.titleKo:''}`).trim();saveBook(curB,true);toast('재밌었던 화에 넣었어요')}],['기록',()=>{const x=curB||books[RB];if(x)openBook(x.id);else toast('열린 작품이 없어요')}],['목차',openToc],['뷰어 설정',()=>openVS('viewer')],['도우미 (사용법)',openHelp]];
   fm.innerHTML='';items.forEach(([t,f])=>fm.append(el('button',{on:{click:()=>{fm.hidden=true;f()}}},t)));fm.hidden=false};
 document.addEventListener('click',e=>{if(!fm.hidden&&!fm.contains(e.target))fm.hidden=true});
 
@@ -807,10 +808,10 @@ function openModel(){const b=curB||books[RB];
     const opts=[['',`기본 (${CFG.model})`],['gemini-2.5-flash','gemini-2.5-flash'],['gemini-2.5-pro','gemini-2.5-pro'],['gemini-2.5-flash-lite','gemini-2.5-flash-lite'],['gemini-3-flash-preview','gemini-3-flash-preview'],['gemini-3-pro-preview','gemini-3-pro-preview']];
     opts.forEach(([v,l])=>B.append(el('button',{cls:'pill'+(((b&&b.model)||'')===v?' on':''),style:'text-align:left',on:{click:()=>{if(b){b.model=v||undefined;saveBook(b,true)}closeSheet();toast('바꿨어요')}}},l)));
     const i=el('input',{type:'text',placeholder:'직접 입력 (예: gemini-2.5-flash)'});B.append(i,el('button',{cls:'pill',on:{click:()=>{if(b&&i.value.trim()){b.model=i.value.trim();saveBook(b,true);closeSheet()}}}},'이 모델 쓰기'));})}
-async function openToc(){const b=curB||books[RB];if(!b)return toast('먼저 작품을 열어 주세요');const have=await chNums(b.id);
-  sheet('목차 · '+(b.title||nm(b)),B=>{const max=Math.max(b.total||0,(b.cur||0)+1,...have,...Object.keys(b.chUrls||{}).map(Number),1);
-    B.append(el('div',{cls:'foot',style:'justify-content:space-between;align-items:center'},el('span',{cls:'hint',text:`번역됨 ${have.size}화 · 읽음 ${b.cur||0}화`}),el('button',{cls:'pill',on:{click:()=>dlBook(b)}},'번역본 전체 받기')));
-    const box=el('div',{cls:'toc'});for(let n=1;n<=max;n++){const st=[n<=(b.cur||0)?'읽음':'',have.has(n)?'번역됨':''].filter(Boolean).join(' · ');box.append(el('button',{cls:cur&&cur.n===n&&curB===b?'cur':'',on:{click:()=>{closeSheet();openChapter(b,n)}}},`${n}화`,el('span',{text:st})))}
+async function openToc(){const b=curB||books[RB];if(!b)return toast('먼저 작품을 열어 주세요');const all=await chNums(b.id),have=new Set(),raw=new Set();for(const n of all){const c=await getCh(b.id,n);if(c&&c.done)have.add(n);else raw.add(n)}
+  sheet('목차 · '+(b.title||nm(b)),B=>{const max=Math.max(b.total||0,(b.cur||0)+1,...all,...Object.keys(b.chUrls||{}).map(Number),1);
+    B.append(el('div',{cls:'foot',style:'justify-content:space-between;align-items:center'},el('span',{cls:'hint',text:`번역됨 ${have.size}화${raw.size?` · 원문만 ${raw.size}화`:''} · 읽음 ${b.cur||0}화`}),el('button',{cls:'pill',on:{click:()=>dlBook(b)}},'번역본 전체 받기')));
+    const box=el('div',{cls:'toc'});for(let n=1;n<=max;n++){const st=[n<=(b.cur||0)?'읽음':'',have.has(n)?'번역됨':raw.has(n)?'원문':''].filter(Boolean).join(' · ');box.append(el('button',{cls:cur&&cur.n===n&&curB===b?'cur':'',on:{click:()=>{closeSheet();openChapter(b,n)}}},`${n}화`,el('span',{text:st})))}
     B.append(box);setTimeout(()=>box.querySelector('.cur')?.scrollIntoView({block:'center'}),50)})}
 
 /* ---------- prefetch ---------- */
@@ -919,6 +920,56 @@ let UF='';async function loadUF(name,buf){const ff=new FontFace('UserFont',buf);
   applyView();render();if(!CFG.key)setTimeout(()=>openVS('tr'),500);
 })();
 navigator.storage?.persist?.();
+
+/* ---------- txt import ---------- */
+const CNUM={'零':0,'〇':0,'一':1,'二':2,'两':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function cn2n(s){if(/^\d+$/.test(s))return +s;let total=0,sec=0,num=0;for(const ch of s){if(ch in CNUM){num=CNUM[ch]}else if(ch==='十'){sec+=(num||1)*10;num=0}else if(ch==='百'){sec+=num*100;num=0}else if(ch==='千'){sec+=num*1000;num=0}else if(ch==='万'||ch==='萬'){total+=(sec+num)*10000;sec=0;num=0}}return total+sec+num}
+const HEAD=/^\s*(?:第\s*([0-9０-９零〇一二两兩三四五六七八九十百千万萬]+)\s*[章节節回话話]|제\s*(\d+)\s*[장화]|(\d+)\s*화(?:\s|$)|chapter\s*(\d+))/i;
+async function decodeTxt(file){
+  const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
+  if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
+  if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(buf);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){}
+  const score=(t,re)=>(t.match(re)||[]).length-(t.match(/�/g)||[]).length*5;
+  const gb=new TextDecoder('gb18030').decode(buf),kr=new TextDecoder('euc-kr').decode(buf);
+  return score(gb.slice(0,20000),/[一-鿿]/g)>=score(kr.slice(0,20000),/[가-힣]/g)?gb:kr;
+}
+function splitChapters(text){
+  const lines=text.replace(/\r/g,'').split('\n');const out=[];let curC=null,seq=0;
+  for(const raw of lines){const line=raw.replace(/^[\s　﻿]+|\s+$/g,'');if(!line)continue;
+    const m=line.length<=60&&HEAD.exec(line);
+    if(m){const v=(m[1]||m[2]||m[3]||m[4]||'').replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248));let n=cn2n(v)||0;seq++;if(!n||(out.length&&n<=out[out.length-1].n&&n<seq-5))n=(out.length?out[out.length-1].n:0)+1;
+      curC={n,title:line.replace(/^\d+\s*화\s*/,'').trim(),paras:[]};out.push(curC);continue}
+    if(curC)curC.paras.push(line);
+  }
+  /* drop duplicate numbers (keep first), drop empty */
+  const seen=new Set();return out.filter(c=>c.paras.length&&!seen.has(c.n)&&seen.add(c.n));
+}
+const langOf=t=>{const h=(t.match(/[가-힣]/g)||[]).length,c=(t.match(/[一-鿿]/g)||[]).length;return h>c?'ko':'zh'};
+function openImport(b0){
+  sheet('txt 파일 불러오기',B=>{
+    let target=b0||books[RB]||null,parsed=null,lang='zh';
+    const pick=el('select');pick.append(el('option',{value:''},'작품 고르기'));list().sort((a,b)=>(b.upd||0)-(a.upd||0)).forEach(x=>pick.append(el('option',{value:x.id,selected:target&&x.id===target.id},x.title||nm(x))));pick.onchange=()=>{target=books[pick.value]||null;show()};
+    const fi=el('input',{type:'file',accept:'.txt,text/plain',hidden:true});const info=el('div',{cls:'hint',style:'line-height:1.8'});
+    const over=el('input',{type:'checkbox'});const go=el('button',{cls:'pill on',disabled:true},'불러오기');
+    B.append(el('p',{cls:'hint',style:'margin:0',text:'소설 전체가 담긴 txt 파일을 회차 제목(第1章 · 제1장 · 1화 등)으로 나눠서 저장해요. 중국어 원문이면 나중에 미리 번역으로 차례대로 번역하고, 이미 번역한 한국어 txt면 번역본 그대로 넣어요.'}));
+    B.append(el('label',{},'작품',pick),el('label',{cls:'pill',style:'justify-self:start;color:var(--ink)'},'txt 파일 고르기',fi),info,el('label',{style:'display:flex;gap:8px;align-items:center;color:var(--ink)'},over,'이미 있는 화도 덮어쓰기'),go);
+    function show(){if(!parsed){info.textContent='';go.disabled=true;return}
+      if(!parsed.length){info.textContent='회차 제목을 찾지 못했어요. 회차마다 “第1章”, “제1장”, “1화”처럼 제목 줄이 있어야 나눌 수 있어요.';go.disabled=true;return}
+      const f=parsed[0],l=parsed[parsed.length-1];info.innerHTML='';info.append(`${lang==='ko'?'한국어 번역본':'중국어 원문'} · ${parsed.length}화 찾았어요`,el('br'),`처음: ${f.n}화 ${f.title}`,el('br'),`마지막: ${l.n}화 ${l.title}`);go.disabled=!target;if(!target)info.append(el('br'),'작품을 먼저 골라 주세요')}
+    fi.onchange=async()=>{const f=fi.files[0];if(!f)return;info.textContent='읽는 중…';try{const t=await decodeTxt(f);lang=langOf(t.slice(0,30000));parsed=splitChapters(t)}catch(e){info.textContent='파일을 읽지 못했어요';return}show()};
+    go.onclick=async()=>{if(!target||!parsed)return;go.disabled=true;let saved=0,skip=0;
+      for(const c of parsed){const ex=await getCh(target.id,c.n);if(ex&&!over.checked&&(ex.done||lang==='zh')){skip++;continue}
+        const ch=lang==='ko'?{n:c.n,title:'',titleKo:c.title,src:c.paras.slice(),ko:c.paras.slice(),noSrc:true,done:true,at:Date.now()}:{n:c.n,title:c.title,src:c.paras,ko:c.paras.map(()=>''),at:Date.now()};
+        await putCh(target.id,c.n,ch);saved++;if(saved%20===0){info.textContent=`저장 중… ${saved}/${parsed.length}`;await sleep(0)}}
+      const mx=Math.max(...parsed.map(c=>c.n));if(!target.total||target.total<mx)target.total=mx;target.hideRead=false;saveBook(target,true);
+      B.innerHTML='';B.append(el('p',{text:`${saved}화를 넣었어요${skip?` (이미 있던 ${skip}화는 그대로 뒀어요)`:''}.`}));
+      if(lang==='zh')B.append(el('p',{cls:'hint',style:'margin:0',text:'원문이 들어갔어요. 미리 번역으로 차례대로 번역해 두거나, 그냥 열면 그 화부터 번역돼요.'}),el('button',{cls:'pill on',on:{click:()=>{RB=target.id;openTab(target.id);closeSheet();openPrefetch()}}},'미리 번역 열기'));
+      B.append(el('button',{cls:'pill',on:{click:()=>{closeSheet();openTab(target.id);openChapter(target,Math.min(mx,(target.cur||0)+1))}}},'읽기 시작'));
+    };
+  });
+}
+$('#impBtn').onclick=()=>openImport(null);
 
 }
 </script>
