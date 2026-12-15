@@ -341,7 +341,8 @@ async function gem(prompt,{json=false,url=false,model,signal}={}){
     if(!r.ok)throw new Error(d.error?.message||('오류 '+r.status));
     const c=d.candidates?.[0],t=(c?.content?.parts||[]).map(p=>p.text||'').join('');
     if(!t){last='빈 응답 ('+(c?.finishReason||d.promptFeedback?.blockReason||'?')+')';await sleep(1500);continue}
-    return json?parseJ(t):t;
+    if(!json)return t;
+    try{return parseJ(t)}catch(e){last='응답 형식이 깨졌어요';await sleep(800);continue}
   }
   throw new Error(last||'실패');
 }
@@ -350,14 +351,24 @@ async function gem(prompt,{json=false,url=false,model,signal}={}){
 const jj=u=>{const m=/jjwxc\.net\/onebook\.php\?novelid=(\d+)/.exec(u||'');return m&&m[1]};
 function urlFor(b,n){const id=jj(b.url);if(id)return `https://www.jjwxc.net/onebook.php?novelid=${id}&chapterid=${n}`;return (b.chUrls||{})[n]||''}
 async function fetchCh(b,n,url,signal){
-  const o=await gem(`다음 주소의 중국 웹소설 회차 페이지를 열어라: ${url}
-본문만 원문(중국어) 그대로, 한 글자도 바꾸거나 요약하지 말고 문단 단위로 옮겨라. 메뉴, 광고, 작가의 말, 댓글은 빼라.
-아래 JSON 하나로만 답하라. 설명이나 코드블록 없이.
-{"title":"회차 제목","paras":["문단1","문단2"],"next":"다음 화 주소(없으면 빈 문자열)"}`,{url:true,json:true,model:CFG.model2,signal});
-  const paras=(o.paras||[]).map(s=>String(s).trim()).filter(Boolean);
-  if(paras.length<3)throw new Error('본문을 못 가져왔어요 (유료·로그인 회차일 수 있어요)');
-  if(/^https?:\/\//.test(o.next||'')){b.chUrls=b.chUrls||{};b.chUrls[n+1]=o.next;saveBook(b)}
-  return {title:String(o.title||''),paras};
+  const t=await gem(`다음 주소의 중국 웹소설 회차 페이지를 열어라: ${url}
+본문만 원문(중국어) 그대로, 한 글자도 바꾸거나 요약하지 말고 옮겨라. 메뉴, 광고, 작가의 말, 댓글은 빼라.
+정확히 아래 형식으로만 답하라. 설명이나 코드블록 없이.
+TITLE: 회차 제목
+NEXT: 다음 화 주소 (없으면 비움)
+=====
+본문 첫 문단
+본문 둘째 문단
+(문단마다 한 줄씩)`,{url:true,model:CFG.model2,signal});
+  const clean=t.replace(/```[a-z]*/g,'');
+  const title=(/TITLE:\s*(.*)/.exec(clean)||[])[1]||'';
+  const next=((/NEXT:\s*(\S*)/.exec(clean)||[])[1]||'').trim();
+  const i=clean.indexOf('=====');
+  const body=i>=0?clean.slice(i).replace(/^=+/,''):clean.replace(/^(TITLE|NEXT):.*$/gm,'');
+  const paras=body.split(/\n+/).map(s=>s.replace(/^[\s　=]+|\s+$/g,'')).filter(Boolean);
+  if(paras.length<3)throw new Error('본문을 못 가져왔어요 (유료·로그인 회차이거나 Gemini가 못 여는 사이트일 수 있어요. 본문 붙여넣기로 해 주세요)');
+  if(/^https?:\/\//.test(next)){b.chUrls=b.chUrls||{};b.chUrls[n+1]=next;saveBook(b)}
+  return {title:title.trim(),paras};
 }
 
 /* ---------- nav ---------- */
