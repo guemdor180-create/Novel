@@ -387,7 +387,23 @@ async function gem(prompt,{json=false,url=false,model,signal}={}){
 }
 function tagged(t){const o={};let k=null;for(const line of t.replace(/```[a-z]*/g,'').split('\n')){const m=/^([A-Z_]{2,12}):\s?(.*)$/.exec(line.trim());if(m){k=m[1];o[k]=m[2];continue}if(k)o[k]+=(o[k]?'\n':'')+line}for(const x in o)o[x]=o[x].trim();return o}
 const jj=u=>{const m=/jjwxc\.net\/onebook\.php\?novelid=(\d+)/.exec(u||'');return m&&m[1]};
-function urlFor(b,n){const id=jj(b.url);if(id)return `https://www.jjwxc.net/onebook.php?novelid=${id}&chapterid=${n}`;return (b.chUrls||{})[n]||''}
+function urlFor(b,n){
+  const id=jj(b.url);
+  if(id)return `https://www.jjwxc.net/onebook.php?novelid=${id}&chapterid=${n}`;
+  const saved=(b.chUrls||{})[n];
+  if(saved)return saved;
+  // 52书库(52shuku.net)는 회차 주소 끝의 _숫자.html이 회차 번호다.
+  // Gemini가 NEXT 링크를 반환하지 못해도 이미 저장된 회차 URL로 다음 화를 계산한다.
+  if(b.chUrls&&/52shuku\.net$/i.test((u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}})(Object.values(b.chUrls)[0]||''))){
+    const nums=Object.keys(b.chUrls).map(Number).filter(Number.isFinite).sort((a,b)=>Math.abs(a-n)-Math.abs(b-n));
+    for(const k of nums){
+      const base=b.chUrls[k];
+      if(k===n)return base;
+      if(/_\d+\.html(?:[?#].*)?$/i.test(base))return base.replace(/_(\d+)(\.html(?:[?#].*)?)$/i,(_,v,tail)=>`_${Math.max(1,Number(v)+(n-k))}${tail}`);
+    }
+  }
+  return '';
+}
 async function fetchInfo(src,isText){
   const spec=`정확히 아래 형식으로만 답하라. 설명이나 코드블록 없이. 모르는 칸은 비워라.
 TITLE: 중국어 원제 그대로
@@ -407,7 +423,9 @@ INTRO_KO: 작품 소개 전체를 자연스러운 한국어로 번역`;
   return {title:o.TITLE||'',ko:o.KO||'',author:o.AUTHOR||'',authorKo:o.AUTHOR_KO||'',genre:GEN.find(g=>(o.GENRE||'').includes(g))||'',era:ERA.find(g=>(o.ERA||'').includes(g))||'',total:parseInt(o.TOTAL)||0,complete:/예|true|완결/.test(o.COMPLETE||''),keywords:(o.KEYWORDS||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean).slice(0,8),introSrc:o.INTRO_SRC||'',intro:o.INTRO_KO||''};
 }
 async function fetchCh(b,n,url,signal){
+  const is52=/^https?:\/\/(?:www\.)?52shuku\.net\//i.test(url);
   const t=await gem(`다음 주소의 중국 웹소설 회차 페이지를 열어라: ${url}
+${is52?'이 사이트는 52书库다. 본문은 페이지의 article.article-content 영역에서 가져와라. 제목/회차 제목과 본문 문단을 구분하고, 페이지 아래의目录·上一页·下一页·尾页 및 사이트 안내 문구는 본문에서 제외하라. 회차 주소가 파일명 끝의 _숫자.html 형식이면 그 숫자를 회차 번호로 사용하라.':'페이지의 실제 소설 본문 영역에서 가져와라.'}
 본문만 원문(중국어) 그대로, 한 글자도 바꾸거나 요약하지 말고 옮겨라. 메뉴, 광고, 작가의 말, 댓글은 빼라.
 정확히 아래 형식으로만 답하라. 설명이나 코드블록 없이.
 NOVEL: 소설 제목
@@ -417,7 +435,8 @@ NEXT: 다음 화 주소 (없으면 비움)
 =====
 본문 첫 문단
 본문 둘째 문단
-(문단마다 한 줄씩)`,{url:true,model:CFG.model2,signal});
+본문 셋째 문단
+(문단마다 한 줄씩, 실제 본문을 가능한 한 빠짐없이)`,{url:true,model:CFG.model2,signal});
   const clean=t.replace(/```[a-z]*/g,''),i=clean.indexOf('=====');
   const head=tagged(i>=0?clean.slice(0,i):clean.split('\n').slice(0,5).join('\n'));
   const body=i>=0?clean.slice(i).replace(/^=+/,''):clean.replace(/^(NOVEL|NUM|TITLE|NEXT):.*$/gm,'');
