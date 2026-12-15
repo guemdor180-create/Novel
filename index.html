@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>내 소설 서재</title>
+<meta name="claude:search" content="중국 웹소설 독서 기록 서재와 Gemini 번역 뷰어. 작품 주소로 정보를 뽑아 등록하고, 회차를 번역해 읽으며 진행률과 월간·연간 기록이 쌓인다. 크림색 카드와 세이지·분홍 포인트의 다이어리 느낌.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="소설서재">
+<meta name="theme-color" content="#f3f2ef">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo&family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#1f1c1a);--card:light-dark(#fdfbf7,#2a2623);--ink:light-dark(#4a3d36,#efe6dd);--mute:light-dark(#8f8178,#a89b90);--line:light-dark(#6f5f57,#8a7a6e);--pink:light-dark(#f6c9d6,#7a4556);--sage:light-dark(#e3e8d9,#3a4434);--sky:light-dark(#d6e9f8,#2f4656);--sun:light-dark(#f3e6a8,#5b5226);--soft:light-dark(#efece6,#34302c);--rbg:#fdfcfa;--rfg:#3a322d;--fs:18px;--lh:1.95;--mg:22px;--rf:"Gowun Batang",serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;letter-spacing:.03em;overflow-x:clip;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #e98fa9;outline-offset:2px}
+.pill{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;min-height:40px;white-space:nowrap}
+.pill.on{background:var(--pink)}.pill.g{background:var(--sage)}
+.circ{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:inline-grid;place-items:center;padding:0}
+.circ svg{width:20px;height:20px}
+.hint{font-size:14px;color:var(--mute)}
+.wrap{max-width:760px;margin:0 auto;padding:12px 16px}
+.lnk{border:0;background:none;text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 6px}
+input[type=text],input[type=url],input[type=password],input[type=number],input[type=search],select,textarea{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:9px 12px;font-size:16px;width:100%}
+textarea{line-height:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:flex-end;max-width:760px;margin:0 auto;padding:10px 16px 0}
+.mascot{border:0;background:none;width:64px;height:64px;padding:0}
+.mascot svg,.mascot img{width:100%;height:100%;object-fit:contain;display:block}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1.5px solid var(--line)}
+nav button{flex:1;max-width:140px}
+</style>
+<header class="top"><button class="mascot" id="mascotBtn" aria-label="설정 열기"></button></header>
+<nav>
+  <button class="pill on" data-v="home">홈</button>
+  <button class="pill" data-v="lib">서재</button>
+  <button class="pill" data-v="stats">기록</button>
+  <button class="pill" data-v="read">READ</button>
+</nav>
+
+<style>
+.deco{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:center;margin:6px 0 20px}
+.stg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+.stg button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:6px}
+.stg .im{width:84px;height:84px;display:grid;place-items:center}
+.stg .im img{max-width:100%;max-height:100%;object-fit:contain}
+.im span,.mascot span,.th span,#rMascot span,.side span{display:contents}.im svg,.th svg{width:100%;height:100%}
+.stg .lb{white-space:nowrap;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:2px 14px;font-size:14px}
+.stg .lb b{font-weight:400;color:var(--mute);margin-left:4px}
+.side img{width:100%;max-height:180px;object-fit:contain}
+.ban{margin:0 0 22px;display:flex}.ban.r{justify-content:flex-end}
+.ban img{width:72%;border:1.5px solid var(--line);display:block}
+.ban:empty{display:none}
+.wgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:420px){.wgs{gap:10px}}
+.wg{background:var(--card);border:1.5px solid var(--line);display:flex;flex-direction:column;min-height:230px}
+.wg h3{margin:0;background:var(--sky);border-bottom:1.5px solid var(--line);font-weight:400;font-size:15px;padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wnums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;padding:10px 2px 0}
+.wnums b{display:block;font-weight:400;font-size:21px}
+.wnums span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbars{flex:1;display:flex;align-items:flex-end;gap:1px;padding:8px 10px 0;min-height:90px}
+.wbars i{flex:1;background:var(--pink);min-height:0}
+.wprog{padding:10px 12px;display:grid;gap:12px;align-content:start}
+.wprog button{all:unset;cursor:pointer;display:grid;gap:5px}
+.wprog .r{display:flex;justify-content:space-between;gap:6px;font-size:14px}
+.wprog .r span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wprog .r span:last-child{white-space:nowrap;flex:none}
+.track{height:12px;border:1.5px solid var(--line);border-radius:99px;overflow:hidden;background:var(--card)}
+.track i{display:block;height:100%;background:var(--pink);border-right:1.5px solid var(--line)}
+.track i[style="width:0%"]{border:0}
+.corner{display:flex;justify-content:flex-end;margin-top:18px}.corner img{width:90px}
+.corner:empty{display:none}
+.empty{color:var(--mute);font-size:14px;text-align:center;padding:16px}
+.mo{display:grid;justify-items:center;gap:6px;color:var(--mute);font-size:14px;text-align:center;padding:12px}.mo svg{width:72px;height:72px}
+</style>
+<section id="home" class="wrap view">
+  <div class="deco"><div class="stg" id="stg"></div><div class="side" id="dSide"></div></div>
+  <div class="ban" id="dBan1"></div>
+  <div class="ban r" id="dBan2"></div>
+  <div class="wgs">
+    <div class="wg"><h3 id="wMonth"></h3><div class="wnums" id="wNums"></div><div class="wbars" id="wBars"></div></div>
+    <div class="wg"><h3 id="wProgT">독서 진행률</h3><div class="wprog" id="wProg"></div></div>
+  </div>
+  <div class="corner" id="dCorner"></div>
+</section>
+
+<style>
+.seg{display:flex;gap:8px;align-items:center;margin:4px 0 14px}
+.seg .sp{flex:1}.seg .nb{border:0;background:none;font-size:30px;width:44px;height:44px;color:var(--ink)}
+.seg h2{margin:0;font-weight:400;font-size:20px;min-width:86px;text-align:center}
+.yb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.yb div{border:1.5px solid var(--line);border-radius:12px;background:var(--card);text-align:center;padding:12px 2px 8px}
+.yb b{display:block;font-size:24px;font-weight:400}.yb b small{font-size:13px;margin-left:2px}
+.yb span{font-size:13px;color:var(--mute)}
+details.box{background:var(--card);border:1.5px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+details.box>summary{list-style:none;background:var(--sage);padding:11px 16px;cursor:pointer;display:flex;gap:12px;align-items:center}
+details.box>summary::-webkit-details-marker{display:none}
+details.box>summary::before{content:"▸";font-size:11px;color:var(--mute)}
+details.box[open]>summary{border-bottom:1.5px dashed var(--line)}
+details.box[open]>summary::before{content:"▾"}
+.chart{display:flex;align-items:flex-end;gap:5px;height:180px;padding:10px 14px 0;border-bottom:0}
+.chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--mute)}
+.chart i{width:100%;background:var(--pink);border-radius:3px 3px 0 0;min-height:0}
+.chart-base{height:1.5px;background:var(--line);margin:0 14px}
+.top1{text-align:center;color:var(--mute);font-size:15px;margin:10px 0 0}.top1 b{color:var(--ink)}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:14px 12px;padding:14px}
+.covers button{all:unset;cursor:pointer;display:grid;gap:6px;font-size:14px}
+.covers span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cover{width:100%;aspect-ratio:3/4.2;border:1.5px solid var(--line);border-radius:4px;background:var(--sage);display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.7;padding:6px;overflow:hidden;color:var(--mute);word-break:keep-all}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover:has(img){padding:0}
+</style>
+<section id="stats" class="wrap view" hidden>
+  <div class="seg"><button class="pill" data-p="m">월간</button><button class="pill on" data-p="y">연간</button><span class="sp"></span><button class="nb" id="sPrev" aria-label="이전">‹</button><h2 id="sLabel"></h2><button class="nb" id="sNext" aria-label="다음">›</button></div>
+  <div class="yb" id="sNums"></div>
+  <div id="sBody"></div>
+</section>
+
+<style>
+.libh{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.libh b{font-weight:400;font-size:22px}.libh span{color:var(--mute)}
+.card{display:grid;grid-template-columns:78px minmax(0,1fr);gap:16px;padding:14px;margin-bottom:12px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;width:100%;text-align:left}
+.card h4{margin:0;font:700 19px/1.3 "Gowun Batang",serif}
+.card p{margin:3px 0 0;color:var(--mute)}
+.card .au{font-size:15px}.card .au small{font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.tag{border:1.2px solid var(--line);border-radius:99px;padding:2px 11px;font-size:13px;background:var(--card);white-space:nowrap}
+.tag.st{background:var(--sage)}.tag.f{background:var(--pink)}.tag.m{background:var(--sky)}.tag.x{background:var(--sun)}.tag.more{background:var(--sage);color:var(--mute)}
+.hearts{color:#ef7aa0;letter-spacing:2px;font-size:16px}
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.folders button{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:18px 14px;text-align:left;display:grid;gap:4px}
+.folders b{font-weight:400;font-size:18px}.folders span{color:var(--mute);font-size:14px}
+.cprog{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--mute)}.cprog .track{flex:1;height:10px}
+.lsheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:20;width:min(760px,100%);background:var(--soft);border:1.5px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -6px 20px #0001}
+.lsheet .hd{display:block;width:100%;border:0;background:none;padding:10px 0 4px}
+.lsheet .hd i{display:block;margin:auto;width:56px;height:5px;border-radius:5px;background:var(--mute);opacity:.5}
+.lrow{display:flex;gap:8px;align-items:center;padding:4px 16px 12px}
+.lrow select{width:auto;border-radius:999px;min-height:40px;padding:6px 14px;background:var(--card)}
+.lrow .sp{flex:1}
+.ftab{display:grid;grid-template-columns:92px minmax(0,1fr);border-top:1.5px solid var(--line);max-height:0;overflow:auto;transition:max-height .25s}
+.lsheet.open .ftab{max-height:52vh}
+.ftab>b{background:var(--sage);font-weight:700;font-style:italic;font-size:14px;padding:12px 10px;border-bottom:1px solid var(--line);border-right:1.5px solid var(--line);display:flex;align-items:center}
+.ftab>div{display:flex;flex-wrap:wrap;gap:7px;padding:9px 10px;border-bottom:1px solid var(--line)}
+.ftab .pill{min-height:36px;padding:4px 13px;font-size:15px}
+.ftab .pill.kw::before{content:"";display:inline-block;width:11px;height:11px;border:1.2px solid var(--mute);border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ftab .pill.kw.on::before{background:var(--ink);border-color:var(--ink)}
+#libSearch{padding:0 16px 12px}
+</style>
+<section id="lib" class="wrap view" hidden>
+  <div class="libh"><button class="circ" id="libBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><b id="libTitle">전체</b><span id="libCount"></span></div>
+  <div class="folders" id="folders"></div>
+  <div id="list"></div>
+  <div style="height:150px" id="libPad"></div>
+</section>
+<div class="lsheet" id="lsheet" hidden>
+  <button class="hd" id="lsHandle" aria-label="필터 펼치기"><i></i></button>
+  <div class="lrow"><select id="sort" aria-label="정렬"><option value="rate">별점순</option><option value="upd">최근 읽은순</option><option value="new">최근 등록순</option><option value="name">제목순</option><option value="prog">진행률순</option></select><button class="pill" id="srchBtn">검색</button><span class="sp"></span><button class="pill" id="epBtn">회차</button><button class="pill g" id="addBtn">+ 등록</button></div>
+  <div id="libSearch" hidden><input type="search" id="q" placeholder="제목 · 작가 · 키워드"></div>
+  <div class="ftab" id="ftab"></div>
+</div>
+
+<style>
+#read{background:var(--rbg);color:var(--rfg);min-height:calc(100vh - 150px);max-width:none;padding:0 0 40px}
+#read .in{max-width:720px;margin:0 auto;padding:6px 18px}
+.rbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#read .pill,#read .circ{background:color-mix(in srgb,var(--rbg) 70%,#fff);border-color:color-mix(in srgb,var(--rfg) 55%,transparent);color:var(--rfg)}
+#tabPill{display:flex;align-items:center;gap:10px;max-width:58%;min-height:44px}
+#tabPill span{overflow:hidden;text-overflow:ellipsis}
+#tabPill i{font-style:normal;background:color-mix(in srgb,var(--rfg) 75%,transparent);color:var(--rbg);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:13px;flex:none}
+.banner{border:1.5px dashed color-mix(in srgb,var(--rfg) 50%,transparent);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:18px;line-height:1.75}
+.banner p{margin:0;flex:1}
+.rlabel{color:color-mix(in srgb,var(--rfg) 65%,transparent);font-size:15px;margin:18px 0 8px}
+.urow{display:flex;gap:8px}.urow input{border-radius:999px;background:color-mix(in srgb,var(--rbg) 60%,#fff);border-color:color-mix(in srgb,var(--rfg) 55%,transparent);color:var(--rfg)}
+.rdesc{font-size:14px;color:color-mix(in srgb,var(--rfg) 70%,transparent);margin:10px 2px}
+#read details{margin:10px 0}#read summary{cursor:pointer;color:color-mix(in srgb,var(--rfg) 75%,transparent);font-size:15px;padding:6px 0}
+.rlist>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:16px 2px;border-bottom:1.5px dashed color-mix(in srgb,var(--rfg) 35%,transparent);align-items:center}
+.rlist b{font:400 21px/1.35 "Gowun Batang",serif}
+.rlist span{font-size:14px;color:color-mix(in srgb,var(--rfg) 70%,transparent)}
+.rlist .acts{grid-row:1/4;grid-column:2;display:flex;gap:6px;align-items:center}
+.rlist .acts button{border:0;background:none;text-decoration:underline;text-underline-offset:3px;min-height:44px;min-width:40px;font-size:16px;color:inherit}
+.rlist .acts .x{text-decoration:none;font-size:22px}
+.rstat{font-size:13px;color:color-mix(in srgb,var(--rfg) 60%,transparent);margin:2px 0 6px}
+.rline{height:3px;background:color-mix(in srgb,var(--rfg) 15%,transparent);margin:0 -18px 18px}.rline i{display:block;height:100%;width:0;background:color-mix(in srgb,var(--rfg) 70%,transparent);transition:width .3s}
+.rhd b{display:block;font:700 20px/1.4 var(--rf)}.rhd span{display:block;font-size:13px;color:color-mix(in srgb,var(--rfg) 60%,transparent)}
+.txt{font:var(--fs)/var(--lh) var(--rf);word-break:keep-all;padding:0 calc(var(--mg) - 18px)}
+.txt .para{margin:0 0 1.3em;cursor:pointer;border-radius:6px}
+.txt .para.sel{background:color-mix(in srgb,#f6c9d6 35%,transparent)}
+.txt .para.mk{border-left:3px solid #ef7aa0;padding-left:8px}
+.orig{font:15px/1.7 system-ui,sans-serif;background:color-mix(in srgb,var(--rfg) 8%,transparent);border-radius:12px;padding:10px 14px;margin:-.5em 0 10px;color:color-mix(in srgb,var(--rfg) 70%,transparent)}
+.pacts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1.3em}.pacts .pill{min-height:36px;font-size:15px;padding:4px 14px}
+.ink .txt{text-shadow:0 0 .6px color-mix(in srgb,var(--rfg) 70%,transparent)}
+.paged .txt{column-gap:40px;overflow:hidden;height:calc(100vh - 230px)}
+.paged .txt .para{break-inside:auto}
+.endrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:24px 0 100px}
+.fab{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:25;width:56px;height:56px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;box-shadow:0 3px 12px #0002}
+.fab svg{width:30px;height:30px}
+.fmenu{position:fixed;right:14px;bottom:calc(146px + env(safe-area-inset-bottom));z-index:26;background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:8px 0;min-width:220px;box-shadow:0 8px 28px #0003}
+.fmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 24px;font-size:17px}
+.fmenu button:active{background:var(--soft)}
+#rMascot{position:fixed;left:10px;bottom:calc(80px + env(safe-area-inset-bottom));width:62px;height:62px;z-index:14;pointer-events:none}
+#rMascot img,#rMascot svg{width:100%;height:100%;object-fit:contain}
+#rMascot.busy{animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+#pfBadge{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));z-index:40;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:7px 14px;font-size:13px}
+#selBtn{position:fixed;right:84px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:27;box-shadow:0 4px 12px #0002}
+</style>
+<section id="read" class="view" hidden><div class="in">
+  <div class="rbar">
+    <button class="pill" id="tabPill"><span id="tabName">열린 작품</span><i id="tabCount">0</i></button>
+    <button class="circ" id="rPlus" aria-label="새로 읽기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <button class="circ" id="rGear" aria-label="뷰어 설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button class="circ" id="rMoon" aria-label="나이트 모드"><svg viewBox="0 0 24 24"><path d="M19 15.5A8 8 0 0 1 8.5 5a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="rStart">
+    <div class="banner" id="linkBanner" hidden><p id="linkText"></p><button class="pill" id="linkStop">그만두기</button></div>
+    <div class="rlabel">새로 읽기</div>
+    <div class="urow"><input type="url" id="rUrl" placeholder="회차 페이지 주소 (1화 주소면 1화부터)"><button class="pill g" id="rGo">읽기</button></div>
+    <p class="rdesc">본문을 가져와 번역하고, 끝에서 다음 편으로 넘어가요. 번역한 회차는 저장돼서 다시 열면 바로 나와요.</p>
+    <details><summary>주소로 안 열리면 본문 붙여넣기</summary><textarea id="rSrc" rows="6" placeholder="본문 붙여넣기 (유료 회차·막힌 사이트용)"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px">회차 <input type="number" id="rSrcN" min="1" style="width:90px"><button class="pill" id="rGoTxt">붙여넣은 본문 번역</button></div></details>
+    <details><summary>막힌 사이트는 북마크로 본문 복사하기</summary><p class="rdesc">아래 글을 복사해 크롬 북마크의 주소 칸에 넣고 이름을 '본문복사'로 저장하세요. 막힌 회차 페이지에서 주소창에 '본문복사'를 쳐서 누르면 본문이 복사돼요. 돌아와서 위 '본문 붙여넣기'에 붙여넣으면 돼요.</p><textarea id="bmk" rows="3" readonly></textarea><button class="pill" id="bmkCopy" style="margin-top:8px">복사</button></details>
+    <button class="lnk" id="helpBtn">? READ 사용법 (도우미)</button>
+    <div class="rlabel">읽던 작품</div>
+    <div class="rlist" id="rList"></div>
+  </div>
+  <div id="rView" hidden>
+    <div class="rstat" id="rStat"></div><div class="rline"><i id="rBar"></i></div>
+    <div class="rhd" id="rHead"></div>
+    <div class="txt" id="rTxt" style="margin-top:16px"></div>
+    <div id="rEnd" style="height:1px"></div>
+    <div class="endrow" id="endRow"><button class="pill" id="rPrev">‹ 이전 화</button><button class="pill on" id="rNext">다음 화 ›</button></div>
+  </div>
+</div></section>
+<button class="fab" id="fab" hidden aria-label="메뉴"><svg viewBox="0 0 32 32"><path d="M16 16m0 0a2 2 0 1 1 2 2a4 4 0 0 1-4-4a6 6 0 0 1 6-6a8 8 0 0 1 8 8a10 10 0 0 1-10 10a12 12 0 0 1-12-12" fill="none" stroke="#7fb0e0" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+<div class="fmenu" id="fmenu" hidden></div>
+<div id="rMascot" hidden></div>
+<button id="pfBadge" hidden></button>
+<button id="selBtn" class="pill on" hidden>단어장에 추가</button>
+
+<style>
+dialog{border:1.5px solid var(--line);border-radius:18px;padding:0;background:var(--card);color:var(--ink);width:min(680px,94vw);max-height:88vh}
+dialog::backdrop{background:#0005}
+.dh{display:flex;justify-content:space-between;align-items:center;background:var(--sage);padding:10px 12px 10px 22px;border-bottom:1.5px solid var(--line);position:sticky;top:0;z-index:2}
+.dh b{font-weight:400;font-size:17px}
+.dh .x{border:0;background:none;font-size:24px;width:44px;height:44px;color:var(--mute)}
+.db{padding:20px 22px 24px;display:grid;gap:16px}
+.db label{display:grid;gap:5px;font-size:14px;color:var(--mute)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.dtop{display:grid;grid-template-columns:118px minmax(0,1fr);gap:18px}
+.dtop h2{margin:0;font:400 26px/1.25 "Gowun Batang",serif}
+.dtop .ko{color:var(--mute);margin:6px 0 4px;font-size:16px}
+.au2{border:0;background:none;padding:0;color:var(--mute);border-bottom:1.5px dotted var(--mute);font-size:17px;text-align:left}
+.au2 small{font-size:13px}
+.hbtn{border:0;background:none;font-size:30px;color:#ef7aa0;padding:0 2px;line-height:1}
+.hbtn.off{color:color-mix(in srgb,var(--line) 25%,transparent)}
+.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}
+.stp{display:flex;align-items:center;justify-content:center;gap:18px}
+.stp button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:22px}
+.stp span{font-size:20px;min-width:140px;text-align:center}
+.bigtrack{height:16px;width:80%;margin:10px auto 0}
+.intro{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.9;max-height:300px;overflow:auto}
+.db details>summary{cursor:pointer;color:var(--mute);list-style:none;padding:4px 0}
+.db details>summary::before{content:"▸ ";font-size:11px}.db details[open]>summary::before{content:"▾ "}
+.db summary .lnk{font-size:14px;color:var(--ink);margin-left:10px;min-height:0}
+.rev{white-space:pre-wrap;line-height:1.9;cursor:text;min-height:1.5em}
+.marks>div{border-bottom:1px dashed var(--line);padding:10px 0;display:grid;gap:4px}
+.marks b{font-weight:400;font-size:13px;color:var(--mute)}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.center{display:grid;justify-items:center;gap:6px}
+dialog.sheet{margin:auto auto 0;width:100%;max-width:720px;border-radius:26px 26px 0 0;border-bottom:0;max-height:86vh}
+dialog.sheet .dh{background:var(--card);border-bottom:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs .sp{flex:1}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.tg b{font-weight:400;font-size:17px}.tg span{grid-column:1;font-size:13px;color:var(--mute);line-height:1.6}
+.sw{appearance:none;width:58px;height:32px;border-radius:99px;border:1.5px solid var(--line);background:var(--sage);position:relative;grid-row:1/3;grid-column:2;cursor:pointer;margin:0}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:23px;height:23px;border-radius:50%;background:#fff;border:1.5px solid var(--line);transition:left .2s}
+.sw:checked{background:var(--pink)}.sw:checked::after{left:28px}
+.swatch{display:flex;flex-wrap:wrap;gap:12px}
+.swatch button{width:52px;height:52px;border-radius:50%;border:1px solid #0002;font-size:18px}
+.swatch button.on{outline:3px solid var(--ink);outline-offset:3px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.slots>div{display:grid;gap:4px;justify-items:center;font-size:13px;color:var(--mute);text-align:center}
+.slots .th{width:84px;height:84px;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-items:center;overflow:hidden;background:var(--soft)}
+.slots .th img,.slots .th svg{max-width:100%;max-height:100%;object-fit:contain}
+.slots .bt{display:flex;gap:4px}.slots .bt button,.slots .bt label{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 9px;background:var(--card);cursor:pointer;color:var(--ink)}
+.chars{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.chars span{display:flex;gap:8px;align-items:center;font-size:28px}
+.chars .pill{font-size:16px;min-height:40px;min-width:50px}
+.gl{display:grid;gap:6px}
+.gl>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 40px;gap:6px;align-items:center}
+.gl button{border:0;background:none;font-size:20px;height:40px;color:var(--mute)}
+.toc button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px dashed var(--line);background:none;padding:12px 4px;font-size:16px;text-align:left}
+.toc button span{color:var(--mute);font-size:14px}
+.toc button.cur{background:var(--soft)}
+.help h4{margin:10px 0 4px;font-size:16px}.help p{margin:0;line-height:1.8;color:var(--ink)}
+</style>
+<dialog id="dlg"><div class="dh"><b id="dT">소설 정보</b><button class="x" data-close aria-label="닫기">×</button></div><div class="db" id="dB"></div></dialog>
+<dialog id="vs" class="sheet"><div class="dh"><div class="tabs" style="flex:1"><button class="pill" data-t="viewer">뷰어 설정</button><button class="pill" data-t="screen">화면 설정</button><button class="pill" data-t="tr">번역 설정</button><span class="sp"></span><button class="pill" data-close>닫기</button></div></div><div class="db" id="vsB"></div></dialog>
+<dialog id="ws" class="sheet"><div class="dh"><b>단어장에 추가</b><button class="pill" data-close>닫기</button></div><div class="db">
+  <div style="display:flex;gap:10px;align-items:center"><span class="hint">원문</span><input type="text" id="wsSrc" style="flex:1;font-size:22px;border:0;background:none;padding:0" placeholder="白小茶"><span>→</span></div>
+  <input type="text" id="wsDst" placeholder="백소차" style="border-radius:999px;padding:12px 18px">
+  <div class="chars" id="wsChars"></div>
+  <p class="hint" id="wsHint" style="margin:0"></p>
+  <div class="foot"><button class="pill" id="wsGl">이 작품 이름표에</button><button class="pill" id="wsRp">이 작품 치환에</button></div>
+  <p class="hint" style="margin:0">이름표는 이 작품 번역에 '꼭 이대로' 지시로 붙어요. 치환은 이 작품 번역문에서 잘못 나온 이름을 바로 바꿔 보여줘요. 넣은 뒤 이 화를 다시 번역하면 바로 반영돼요.</p>
+  <button class="pill" id="wsGo" style="width:100%">이름표에 넣고 이 화 다시 번역</button>
+</div></dialog>
+<dialog id="sh" class="sheet"><div class="dh"><b id="shT"></b><button class="pill" data-close>닫기</button></div><div class="db" id="shB"></div></dialog>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='on')for(const[ev,f]of Object.entries(v))e.addEventListener(ev,f);else if(k==='text')e.textContent=v;else if(k==='cls')e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const k of kids)if(k!=null&&k!==false)e.append(k);return e};
+const ST={reading:'읽는 중',plan:'읽을 예정',done:'완독',drop:'하차'};
+const GEN=['BL','헤테로','백합','노CP'],ERA=['고대','현대','SF','선협'];
+const KW=['회귀','환생','책빙의','시스템','기갑물','구원물','개그물','사둔','혐관','육아물','무협','궁중'];
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TOMATO="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><path d=\"M60 30c30 0 50 18 50 44s-22 38-50 38-50-12-50-38 20-44 50-44z\" fill=\"#f2735f\" stroke=\"#c9503f\" stroke-width=\"2.5\"/><path d=\"M30 52c4-8 12-13 20-15\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".55\"/><path d=\"M60 36l-6-12 6 4 6-4zM60 34c-8 2-18 0-24-6 9-1 16 0 22 4M60 34c8 2 18 0 24-6-9-1-16 0-22 4M60 36c-5 4-12 6-18 6 4-5 9-8 16-9M60 36c5 4 12 6 18 6-4-5-9-8-16-9\" fill=\"#8cc26b\" stroke=\"#5e9a45\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M60 26c0-8 3-13 8-16\" fill=\"none\" stroke=\"#5e9a45\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"45\" cy=\"72\" r=\"4\" fill=\"#4b3a40\"/><circle cx=\"75\" cy=\"72\" r=\"4\" fill=\"#4b3a40\"/><circle cx=\"46.5\" cy=\"70.5\" r=\"1.3\" fill=\"#fff\"/><circle cx=\"76.5\" cy=\"70.5\" r=\"1.3\" fill=\"#fff\"/><ellipse cx=\"35\" cy=\"82\" rx=\"7\" ry=\"4.5\" fill=\"#ffb3a6\"/><ellipse cx=\"85\" cy=\"82\" rx=\"7\" ry=\"4.5\" fill=\"#ffb3a6\"/><path d=\"M55 80q2.5 3 5 0q2.5 3 5 0\" fill=\"none\" stroke=\"#4b3a40\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M42 94l18 5 18-5v12l-18 5-18-5z\" fill=\"#fdfbf7\" stroke=\"#7a685e\" stroke-width=\"2\" stroke-linejoin=\"round\"/><path d=\"M60 99v12\" stroke=\"#7a685e\" stroke-width=\"2\"/></svg>";
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function toast(t){const d=el('div',{text:t});d.style.cssText='position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:99;font-size:14px;max-width:90vw;text-align:center';document.body.append(d);setTimeout(()=>d.remove(),2800)}
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- storage ---------- */
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('novel-lib',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=async(m,f)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('kv',m);const q=f(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k)),keys:()=>tx('readonly',s=>s.getAllKeys())}})();
+let books={},saveT=null;
+const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>idb.set('books',books).catch(()=>toast('저장 실패')),150)};
+function saveBook(b,quiet){b.upd=Date.now();books[b.id]=b;persist();if(!quiet)render()}
+async function delBook(id){delete books[id];persist();TABS=TABS.filter(t=>t!==id);LS.set('tabs',TABS);render();try{for(const k of await idb.keys())if(String(k).startsWith('ch:'+id+':'))await idb.del(k)}catch(e){}}
+const chK=(bid,n)=>'ch:'+bid+':'+n;
+async function getCh(bid,n){try{return await idb.get(chK(bid,n))||null}catch(e){return null}}
+async function putCh(bid,n,o){try{await idb.set(chK(bid,n),o)}catch(e){toast('번역 저장 실패')}}
+async function chNums(bid){const s=new Set();try{for(const k of await idb.keys()){const m=/^ch:(.+):(\d+)$/.exec(String(k));if(m&&m[1]===bid)s.add(+m[2])}}catch(e){}return s}
+const list=()=>Object.values(books).filter(b=>b&&b.id);
+const nm=b=>b.ko||b.title||'제목 없음';
+
+/* ---------- settings ---------- */
+const DEF_NOTE="1. 한국어가 아닌 다른 언어나 한글이 아닌 다른 문자를 쓰지 않고, 모두 한국어로 번역한다. 따라서 개인 이름, 지명, 건물 이름 등의 번역은 중국어가 아닌 한국 한자의 발음을 따른다. 예시) '周青林'는 '주청림'으로 번역한다.\n2. 번역이 어렵더라도 상황에 가장 알맞는 한국어 표현으로 번역한다.\n3. 내용은 제목과 소제목, HTML 태그로 감싸진 부분을 포함해 빠짐없이 전부 번역한다.\n4. 큰 따옴표로 둘러싸인 대화는 구어체 비공식 연설로 번역해야 합니다.\n5. 소설에 언급된 사람, 장소 또는 건물의 일부 이름은 미리 한국어로 변경되었습니다. 'ㄴ', 'ㄹ'와 같이 한국어로 두성법칙을 적용하지 마십시오.\n6. 번역 결과에서 한국어 단어와 자연 아랍어 번호를 변환하지 말고 원래 문자를 유지하십시오.\n7. 문장이나 단어를 임의로 생략하지 말고 번역하십시오. 또한 원문에 있는 내용만 번역하고 절대 별도의 이야기나 세부 사항을 추가하지 마십시오.\n8. 큰따옴표 기호 안의 대화가 아닌, 일반 문장의 종결어미를 '~ 했다'  '~ 한다' 등의 어투로 마무리한다. 존댓말은 쓰지 않는다.\n9. 명사 및 성명 번역시, 한자를 한국어로 음차하여 번역하고, 따로 본문을 표시하지 아니한다. 따라서 사람의 이름은 한자의 중국어 발음이 아닌 한자의 한국어 음차를 따른다.\n10. 한번 번역한 이름 그대로 계속 번역한다.",DEF_FIX="原主/원주인\n主角/주인공\n攻/공\n受/수\n穿越者/차원이동자\n马甲/마갑\n系统/시스템\n鲛人/교인\n阿哥/황자\n人鱼/인어\n死神/사신\n冷峻/냉랭\n安排/안배\n大厦/빌딩\n京都/수도\n光脑/광뇌\n我姐/누나\n我哥/형";
+let CFG=Object.assign({note:DEF_NOTE,fix:DEF_FIX,key:'',keys:[],model:'gemini-2.5-flash',model2:'gemini-2.5-flash'},LS.get('cfg',{}));
+if(!CFG.keys||!CFG.keys.length)CFG.keys=[CFG.paidKey].filter(Boolean);
+const saveCfg=()=>LS.set('cfg',CFG);
+const SWATCH=[['#ffffff','#222222'],['#efe6d4','#3b322a'],['#d6d3ce','#2b2b2b'],['#6d6d6d','#f1f1f1'],['#2e2e2e','#dcdcdc'],['#2f6b55','#f1f1e8'],['#eeeeee','#333333'],['#ecebe3','#333333'],['#cfe0c3','#2d3a28'],['#f1efe4','#3a3a3a'],['#fdfcfa','#3a322d'],['#9bb98f','#1f2a1c']];
+let VIEW=Object.assign({bg:'#fdfcfa',fg:'#3a322d',fs:18,lh:1.95,mg:22,font:'"Gowun Batang",serif',orig:false,paged:false,eink:false,ebook:false,ink:false,night:false,my:[]},LS.get('view',{}));
+const FONTS=[['"Gowun Batang",serif','고운바탕'],['"Nanum Myeongjo",serif','나눔명조'],['"Noto Serif KR",serif','본명조'],['"Gowun Dodum",sans-serif','고운돋움'],['system-ui,sans-serif','기본 글꼴']];
+let DECO={};
+
+/* ---------- Gemini ---------- */
+const SAFE=['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c=>({category:'HARM_CATEGORY_'+c,threshold:'BLOCK_NONE'}));
+function parseJ(t){t=t.replace(/```(?:json)?/g,'').trim();const i=t.search(/[\[{]/);if(i<0)throw new Error('응답 형식 오류');const c=t[i]==='['?']':'}';return JSON.parse(t.slice(i,t.lastIndexOf(c)+1))}
+let KI=0;
+async function gem(prompt,{json=false,url=false,model,signal}={}){
+  const ALL=[CFG.key,...(CFG.keys||[])].filter(Boolean);
+  if(!ALL.length){openVS('tr');throw new Error('번역 설정에서 Gemini API 키를 넣어 주세요')}
+  const body={contents:[{role:'user',parts:[{text:prompt}]}],safetySettings:SAFE,generationConfig:{temperature:.5}};
+  if(url)body.tools=[{url_context:{}}];else if(json)body.generationConfig.responseMimeType='application/json';
+  if(KI>=ALL.length)KI=0;let key=ALL[KI],last='',sw=0;
+  for(let a=0;a<6;a++){
+    let r;try{r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model||CFG.model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal})}
+    catch(e){if(e.name==='AbortError')throw e;last='네트워크 오류';await sleep(2000*2**a);continue}
+    const d=await r.json().catch(()=>({}));
+    if(r.status===429&&ALL.length>1&&sw<ALL.length-1){sw++;a--;KI=(KI+1)%ALL.length;key=ALL[KI];toast(`한도에 걸려 ${KI?'예비 키 '+KI:'기본 키'}로 넘어가요`);continue}
+    if(r.status===429||r.status>=500){last=r.status===429?'요청이 많아요(429)':'서버가 바빠요('+r.status+')';await sleep(3000*2**a);continue}
+    if(!r.ok)throw new Error(d.error?.message||('오류 '+r.status));
+    const c=d.candidates?.[0],t=(c?.content?.parts||[]).map(p=>p.text||'').join('');
+    if(!t){last='빈 응답 ('+(c?.finishReason||d.promptFeedback?.blockReason||'?')+')';await sleep(1500);continue}
+    if(!json)return t;
+    try{return parseJ(t)}catch(e){last='응답 형식이 깨졌어요';await sleep(800);continue}
+  }
+  throw new Error(last||'실패');
+}
+function tagged(t){const o={};let k=null;for(const line of t.replace(/```[a-z]*/g,'').split('\n')){const m=/^([A-Z_]{2,12}):\s?(.*)$/.exec(line.trim());if(m){k=m[1];o[k]=m[2];continue}if(k)o[k]+=(o[k]?'\n':'')+line}for(const x in o)o[x]=o[x].trim();return o}
+const jj=u=>{const m=/jjwxc\.net\/onebook\.php\?novelid=(\d+)/.exec(u||'');return m&&m[1]};
+function urlFor(b,n){const id=jj(b.url);if(id)return `https://www.jjwxc.net/onebook.php?novelid=${id}&chapterid=${n}`;return (b.chUrls||{})[n]||''}
+async function fetchInfo(src,isText){
+  const spec=`정확히 아래 형식으로만 답하라. 설명이나 코드블록 없이. 모르는 칸은 비워라.
+TITLE: 중국어 원제 그대로
+KO: 자연스러운 한국어 제목 번역
+AUTHOR: 작가 필명 원문
+AUTHOR_KO: 작가 필명의 한국 한자음 읽기
+GENRE: BL|헤테로|백합|노CP 중 하나 (纯爱=BL, 言情=헤테로, 百合=백합, 无CP=노CP)
+ERA: 고대|현대|SF|선협 중 하나 (古色古香/架空历史=고대, 近代现代=현대, 未来/星际=SF, 仙侠/修真=선협)
+TOTAL: 전체 회차 숫자
+COMPLETE: 완결이면 예, 연재 중이면 아니오
+KEYWORDS: 한국 웹소설 독자가 쓰는 짧은 키워드 3~7개를 쉼표로 (예: 회귀, 환생, 책빙의, 시스템, 구원물, 개그물, 육아물, 혐관, 돈미새여주, 먼치킨여주, 병약남주, 병교남주)
+INTRO_SRC: 작품 소개(文案) 원문 전체
+INTRO_KO: 작품 소개 전체를 자연스러운 한국어로 번역`;
+  const t=isText?await gem(`다음은 중국 웹소설 작품 페이지 내용이다.\n${spec}\n---\n${src.slice(0,9000)}`,{model:CFG.model2})
+    :await gem(`다음 주소의 중국 웹소설 페이지(작품 페이지나 회차 페이지)를 열어 그 작품 정보를 읽어라: ${src}\n${spec}`,{url:true,model:CFG.model2});
+  const o=tagged(t);
+  return {title:o.TITLE||'',ko:o.KO||'',author:o.AUTHOR||'',authorKo:o.AUTHOR_KO||'',genre:GEN.find(g=>(o.GENRE||'').includes(g))||'',era:ERA.find(g=>(o.ERA||'').includes(g))||'',total:parseInt(o.TOTAL)||0,complete:/예|true|완결/.test(o.COMPLETE||''),keywords:(o.KEYWORDS||'').split(/[,，、]/).map(s=>s.trim()).filter(Boolean).slice(0,8),introSrc:o.INTRO_SRC||'',intro:o.INTRO_KO||''};
+}
+async function fetchCh(b,n,url,signal){
+  const t=await gem(`다음 주소의 중국 웹소설 회차 페이지를 열어라: ${url}
+본문만 원문(중국어) 그대로, 한 글자도 바꾸거나 요약하지 말고 옮겨라. 메뉴, 광고, 작가의 말, 댓글은 빼라.
+정확히 아래 형식으로만 답하라. 설명이나 코드블록 없이.
+NOVEL: 소설 제목
+NUM: 이 회차가 몇 화인지 숫자 (모르면 비움)
+TITLE: 회차 제목
+NEXT: 다음 화 주소 (없으면 비움)
+=====
+본문 첫 문단
+본문 둘째 문단
+(문단마다 한 줄씩)`,{url:true,model:CFG.model2,signal});
+  const clean=t.replace(/```[a-z]*/g,''),i=clean.indexOf('=====');
+  const head=tagged(i>=0?clean.slice(0,i):clean.split('\n').slice(0,5).join('\n'));
+  const body=i>=0?clean.slice(i).replace(/^=+/,''):clean.replace(/^(NOVEL|NUM|TITLE|NEXT):.*$/gm,'');
+  const paras=body.split(/\n+/).map(s=>s.replace(/^[\s　=]+|\s+$/g,'')).filter(Boolean);
+  if(paras.length<3)throw new Error('본문을 못 가져왔어요. 유료·로그인 회차이거나 Gemini가 못 여는 사이트일 수 있어요. 본문 붙여넣기로 해 주세요');
+  const next=(head.NEXT||'').trim();
+  if(b&&/^https?:\/\//.test(next)){b.chUrls=b.chUrls||{};b.chUrls[n+1]=next;saveBook(b,true)}
+  return {title:(head.TITLE||'').trim(),novel:head.NOVEL||'',num:parseInt(head.NUM)||0,next,paras};
+}
+const fixList=()=>(CFG.fix||'').split('\n').map(l=>l.replace(/​/g,'').split(/[\/→]/)).filter(x=>x.length>=2&&x[0].trim()&&x[1].trim()).map(x=>({src:x[0].trim(),dst:x[1].trim()}));
+function applyFix(t,b){for(const g of fixList())if(/[一-鿿]/.test(g.src))t=t.split(g.src).join(g.dst);for(const r of (b?.repl||[]))if(r.from)t=t.split(r.from).join(r.to);return t}
+const glossText=b=>(b.glossary||[]).filter(g=>g.src&&g.dst).map(g=>`${g.src} → ${g.dst}`).join('\n');
+async function trBatch(b,arr,signal,model){
+  const g=glossText(b),f=fixList().map(x=>`${x.src} → ${x.dst}`).join('\n');
+  const r=await gem(`너는 중국 웹소설 전문 번역가다. 아래 JSON 배열의 각 문단을 한국어로 번역하라.
+[형식]
+- 입력과 같은 길이의 JSON 문자열 배열 하나로만 답한다. i번째 결과는 i번째 원문의 번역이다. 문단을 합치거나 나누지 않는다. 번역 외의 설명은 붙이지 않는다.
+[번역 노트]
+${CFG.note||DEF_NOTE}
+${f?`[고정 단어 - 반드시 이대로 번역]\n${f}\n`:''}${g?`[이 작품 이름표 - 반드시 이대로 번역]\n${g}\n`:''}작품: ${b.title}${b.ko?` (${b.ko})`:''}
+원문:
+${JSON.stringify(arr)}`,{json:true,signal,model:model||b.model||CFG.model});
+  if(!Array.isArray(r))throw new Error('형식 오류');
+  return arr.map((_,i)=>applyFix(String(r[i]??''),b));
+}
+function chunks(paras){const out=[];let c=[],len=0;for(const p of paras){if(len+p.length>2200&&c.length){out.push(c);c=[];len=0}c.push(p);len+=p.length}if(c.length)out.push(c);return out}
+async function translateCh(b,ch,onStep,signal){
+  const parts=chunks(ch.src);let idx=0,k=0;
+  for(const part of parts){
+    if(part.every((_,i)=>ch.ko[idx+i])){idx+=part.length;k++;continue}
+    onStep&&onStep(k,parts.length);
+    const res=await trBatch(b,part,signal);
+    res.forEach((t,i)=>ch.ko[idx+i]=t);idx+=part.length;k++;
+    await putCh(b.id,ch.n,ch);onStep&&onStep(k,parts.length);
+  }
+  if(ch.title&&!ch.titleKo){try{ch.titleKo=(await trBatch(b,[ch.title],signal))[0]}catch(e){}}
+  ch.done=true;await putCh(b.id,ch.n,ch);return ch;
+}
+
+/* ---------- nav ---------- */
+let view='home';
+function go(v){view=v;$$('.view').forEach(s=>s.hidden=s.id!==v);$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#lsheet').hidden=v!=='lib';$('#fab').hidden=v!=='read';$('#fmenu').hidden=true;$('.top').hidden=v==='read';render();scrollTo(0,0)}
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+function render(){drawDeco();if(view==='home')renderHome();else if(view==='lib')renderLib();else if(view==='stats')renderStats();else renderRead()}
+const decoImg=(k,fallback)=>DECO[k]?el('img',{src:DECO[k],alt:''}):fallback?Object.assign(el('span'),{innerHTML:TOMATO}):null;
+function drawDeco(){
+  const m=$('#mascotBtn');m.innerHTML='';m.append(decoImg('corner',1));
+  const r=$('#rMascot');r.innerHTML='';r.append(decoImg('mascot',1));r.hidden=view!=='read'||!READING;
+}
+function sumLog(b,pre){let n=0;for(const[d,v]of Object.entries(b.log||{}))if(d.startsWith(pre))n+=v;return n}
+function logRead(b,n){if(n<=0)return;const t=today();b.log=b.log||{};b.log[t]=(b.log[t]||0)+n;if(!b.startedAt)b.startedAt=t;if(b.status==='plan'||!b.status)b.status='reading'}
+function setStatus(b,s){const t=today();if(s==='reading'&&!b.startedAt)b.startedAt=t;if(s==='done'){b.finishedAt=t;if(!b.startedAt)b.startedAt=t;if(b.total)b.cur=Math.max(b.cur||0,b.total)}if(s==='drop')b.dropAt=t;b.status=s}
+function coverEl(b){const c=el('div',{cls:'cover'});if(b.cover)c.append(el('img',{src:b.cover,alt:''}));else c.textContent=nm(b);return c}
+
+/* ---------- home ---------- */
+function renderHome(){
+  const L=list(),c={};L.forEach(b=>c[b.status]=(c[b.status]||0)+1);
+  const g=$('#stg');g.innerHTML='';
+  Object.entries(ST).forEach(([k,v],i)=>{const im=el('div',{cls:'im'});const d=decoImg('st'+i,1);im.append(d);g.append(el('button',{on:{click:()=>{F={...F0(),status:k};FOLDER='';go('lib')}}},im,el('span',{cls:'lb'},v,el('b',{text:c[k]||0}))))});
+  const side=$('#dSide');side.innerHTML='';const s=decoImg('side');if(s)side.append(s);
+  for(const k of ['ban1','ban2']){const b=$('#d'+k[0].toUpperCase()+k.slice(1));b.innerHTML='';const i=decoImg(k);if(i)b.append(i)}
+  const cr=$('#dCorner');cr.innerHTML='';const ci=decoImg('corner2');if(ci)cr.append(ci);
+  const d=new Date(),y=d.getFullYear(),mo=d.getMonth()+1,pre=y+'-'+pad(mo);
+  $('#wMonth').textContent=`${y}년 ${mo}월 기록`;
+  const pick=k=>L.filter(b=>(b[k]||'').startsWith(pre)).length;
+  $('#wNums').innerHTML=[[L.reduce((a,b)=>a+sumLog(b,pre),0),'읽은 회차'],[pick('startedAt'),'시작'],[pick('finishedAt'),'완독'],[pick('dropAt'),'하차']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  const days=new Date(y,mo,0).getDate(),arr=[];for(let i=1;i<=days;i++)arr.push(L.reduce((a,b)=>a+((b.log||{})[pre+'-'+pad(i)]||0),0));
+  const mx=Math.max(1,...arr);$('#wBars').innerHTML=arr.map((v,i)=>`<i title="${i+1}일 ${v}화" style="height:${v/mx*100}%"></i>`).join('');
+  const R=L.filter(b=>b.status==='reading').sort((a,b)=>(b.upd||0)-(a.upd||0));
+  $('#wProgT').textContent='독서 진행률 · '+R.length;
+  const w=$('#wProg');w.innerHTML='';
+  if(!R.length)w.innerHTML=`<div class="mo">${TOMATO}<span>읽는 중인 작품이 없어요</span></div>`;
+  R.slice(0,6).forEach(b=>{const p=b.total?Math.min(100,Math.round((b.cur||0)/b.total*100)):0;const bt=el('button',{on:{click:()=>openBook(b.id)}},el('div',{cls:'r'},el('span',{text:nm(b)}),el('span',{text:`${b.cur||0} / ${b.total||'?'}화`})));const tr=el('div',{cls:'track'});tr.innerHTML=`<i style="width:${p}%"></i>`;bt.append(tr);w.append(bt)});
+}
+
+/* ---------- stats ---------- */
+let SP='y',SY=new Date().getFullYear(),SM=new Date().getMonth()+1;const OPEN=LS.get('statOpen',{});
+$$('[data-p]').forEach(x=>x.onclick=()=>{SP=x.dataset.p;$$('[data-p]').forEach(z=>z.classList.toggle('on',z===x));renderStats()});
+$('#sPrev').onclick=()=>{if(SP==='y')SY--;else if(--SM<1){SM=12;SY--}renderStats()};
+$('#sNext').onclick=()=>{if(SP==='y')SY++;else if(++SM>12){SM=1;SY++}renderStats()};
+function renderStats(){
+  const L=list(),pre=SP==='y'?String(SY):SY+'-'+pad(SM);
+  $('#sLabel').textContent=SP==='y'?SY+'년':`${SY}년 ${SM}월`;
+  const read=L.reduce((a,b)=>a+sumLog(b,pre),0),pick=k=>L.filter(b=>(b[k]||'').startsWith(pre));
+  const S=pick('startedAt'),D=pick('finishedAt'),X=pick('dropAt');
+  $('#sNums').innerHTML=`<div><b>${read.toLocaleString()}<small>화</small></b><span>읽은 회차</span></div><div><b>${S.length}</b><span>시작</span></div><div><b>${D.length}</b><span>완독</span></div><div><b>${X.length}</b><span>하차</span></div>`;
+  let labels,vals;
+  if(SP==='y'){labels=[...Array(12)].map((_,i)=>i+1);vals=labels.map(m=>L.reduce((a,b)=>a+sumLog(b,SY+'-'+pad(m)),0))}
+  else{const n=new Date(SY,SM,0).getDate();labels=[...Array(n)].map((_,i)=>i+1);vals=labels.map(d=>L.reduce((a,b)=>a+((b.log||{})[pre+'-'+pad(d)]||0),0))}
+  const mx=Math.max(1,...vals),top=vals.indexOf(Math.max(...vals));
+  const body=$('#sBody');body.innerHTML='';
+  const box=(key,title,inner)=>{const d=el('details',{cls:'box'});d.open=OPEN[key]!==false;d.addEventListener('toggle',()=>{OPEN[key]=d.open;LS.set('statOpen',OPEN)});d.append(el('summary',{},title));d.append(inner);body.append(d)};
+  const ch=el('div');ch.innerHTML=`<p class="top1">${read?`가장 많이 <b>${labels[top]}${SP==='y'?'월':'일'}</b> · ${vals[top].toLocaleString()}화`:'아직 기록이 없어요'}</p><div class="chart">${vals.map((v,i)=>`<div><i style="height:${v/mx*100}%"></i></div>`).join('')}</div><div class="chart-base"></div><div class="chart" style="height:auto;padding-top:8px;padding-bottom:14px">${labels.map((l,i)=>`<div>${SP==='y'||i%5===0||i===labels.length-1?l:''}</div>`).join('')}</div>`;
+  box('chart','읽은 회차',ch);
+  const sec=(k,t,arr)=>{const c=el('div',{cls:'covers'});if(!arr.length)c.append(el('p',{cls:'hint',text:'없어요'}));arr.forEach(b=>c.append(el('button',{on:{click:()=>openBook(b.id)}},coverEl(b),el('span',{text:b.title||nm(b)}))));box(k,`${t} · ${arr.length}`,c)};
+  sec('s','시작한 작품',S);sec('d','완독한 작품',D);sec('x','하차한 작품',X);
+}
+
+/* ---------- library ---------- */
+const F0=()=>({status:'',genre:'',era:'',kw:[],author:''});
+let F=F0(),FOLDER='',SHOWEP=LS.get('showEp',false);
+$('#lsHandle').onclick=()=>$('#lsheet').classList.toggle('open');
+$('#srchBtn').onclick=()=>{const s=$('#libSearch');s.hidden=!s.hidden;if(!s.hidden)$('#q').focus();else{$('#q').value='';renderLib()}};
+$('#q').oninput=()=>renderLib();$('#sort').value=LS.get('sort','rate');$('#sort').onchange=()=>{LS.set('sort',$('#sort').value);renderLib()};
+$('#epBtn').onclick=()=>{SHOWEP=!SHOWEP;LS.set('showEp',SHOWEP);renderLib()};
+$('#addBtn').onclick=()=>editBook(null);
+$('#libBack').onclick=()=>{if(F.status||F.genre||F.era||F.author||F.kw.length){F=F0();renderLib()}else if(FOLDER){FOLDER='';renderLib()}};
+function filtered(){const q=$('#q').value.trim().toLowerCase();return list().filter(b=>(!F.status||b.status===F.status)&&(!F.genre||b.genre===F.genre)&&(!F.era||b.era===F.era)&&(!F.author||b.author===F.author)&&F.kw.every(k=>(b.keywords||[]).includes(k))&&(!q||[b.title,b.ko,b.author,b.authorKo,...(b.keywords||[])].join(' ').toLowerCase().includes(q)))}
+function renderFtab(){
+  const t=$('#ftab');t.innerHTML='';
+  const row=(lab,items,isOn,onTap,cls='')=>{t.append(el('b',{text:lab}));const d=el('div');items.forEach(([v,l])=>d.append(el('button',{cls:'pill '+cls+(isOn(v)?' on':''),on:{click:()=>{onTap(v);renderLib()}}},l)));t.append(d)};
+  row('폴더선택',[['','전체'],['status','독서상태'],['genre','장르'],['era','시대']],v=>FOLDER===v&&!F.status&&!F.genre&&!F.era,v=>{FOLDER=v;F=F0()});
+  row('독서상태',Object.entries(ST),v=>F.status===v,v=>F.status=F.status===v?'':v);
+  row('장르',GEN.map(g=>[g,g]),v=>F.genre===v,v=>F.genre=F.genre===v?'':v);
+  row('시대',ERA.map(g=>[g,g]),v=>F.era===v,v=>F.era=F.era===v?'':v);
+  const kws=[...new Set([...KW,...list().flatMap(b=>b.keywords||[])])];
+  row('키워드',kws.map(k=>[k,k]),v=>F.kw.includes(v),v=>F.kw=F.kw.includes(v)?F.kw.filter(x=>x!==v):[...F.kw,v],'kw');
+}
+function renderLib(){
+  renderFtab();$('#epBtn').classList.toggle('on',SHOWEP);
+  const any=F.status||F.genre||F.era||F.author||F.kw.length;
+  const fd=$('#folders'),ls=$('#list');fd.innerHTML='';ls.innerHTML='';
+  if(FOLDER&&!any&&!$('#q').value){
+    const opts=FOLDER==='status'?Object.entries(ST):FOLDER==='genre'?GEN.map(g=>[g,g]):ERA.map(g=>[g,g]);
+    $('#libTitle').textContent={status:'독서상태',genre:'장르',era:'시대'}[FOLDER];$('#libCount').textContent='';$('#libBack').hidden=false;
+    opts.forEach(([v,l])=>{const n=list().filter(b=>b[FOLDER]===v).length;fd.append(el('button',{on:{click:()=>{F[FOLDER]=v;renderLib()}}},el('b',{text:l}),el('span',{text:n+'권'})))});return;
+  }
+  const L=filtered();
+  const by={rate:(a,b)=>(b.rating||0)-(a.rating||0)||(b.upd||0)-(a.upd||0),upd:(a,b)=>(b.upd||0)-(a.upd||0),new:(a,b)=>(b.created||0)-(a.created||0),name:(a,b)=>nm(a).localeCompare(nm(b),'ko'),prog:(a,b)=>((b.cur||0)/(b.total||1e9))-((a.cur||0)/(a.total||1e9))};
+  L.sort(by[$('#sort').value]||by.rate);
+  $('#libTitle').textContent=F.author?F.author:F.status?ST[F.status]:F.genre||F.era||(F.kw.length?F.kw.join(' · '):'전체');
+  $('#libCount').textContent=L.length+'권';$('#libBack').hidden=!any&&!FOLDER;
+  if(!L.length){ls.innerHTML=`<div class="mo">${TOMATO}<span>${list().length?'조건에 맞는 작품이 없어요':'아직 등록한 작품이 없어요<br>아래 + 등록으로 시작해 보세요'}</span></div>`;return}
+  for(const b of L){
+    const info=el('div');info.append(el('h4',{text:b.title||nm(b)}));if(b.ko)info.append(el('p',{text:b.ko}));
+    if(b.author)info.append(el('p',{cls:'au'},b.author,b.authorKo?el('small',{text:` (${b.authorKo})`}):''));
+    const t1=el('div',{cls:'tags'},el('span',{cls:'tag st',text:ST[b.status]||'읽을 예정'}));if(b.genre)t1.append(el('span',{cls:'tag',text:b.genre}));if(b.era)t1.append(el('span',{cls:'tag',text:b.era}));if(b.rating)t1.append(el('span',{cls:'hearts',text:'♥'.repeat(b.rating)}));info.append(t1);
+    const kw=b.keywords||[];if(kw.length){const t2=el('div',{cls:'tags'});kw.slice(0,5).forEach(k=>t2.append(el('span',{cls:'tag '+(/여주/.test(k)?'f':/남주/.test(k)?'m':/혐관|사둔/.test(k)?'x':''),text:k})));if(kw.length>5)t2.append(el('span',{cls:'tag more',text:'+'+(kw.length-5)}));info.append(t2)}
+    if(SHOWEP){const p=b.total?Math.min(100,Math.round((b.cur||0)/b.total*100)):0;const cp=el('div',{cls:'cprog'});const tr=el('div',{cls:'track'});tr.innerHTML=`<i style="width:${p}%"></i>`;cp.append(tr,el('span',{text:`${b.cur||0} / ${b.total||'?'}화`}));info.append(cp)}
+    ls.append(el('button',{cls:'card',on:{click:()=>openBook(b.id)}},coverEl(b),info));
+  }
+}
+
+/* ---------- book dialog ---------- */
+const dlg=$('#dlg');$$('[data-close]').forEach(x=>x.onclick=()=>x.closest('dialog').close());
+function openBook(id){
+  const b=books[id];if(!b)return;$('#dT').textContent='소설 정보';const B=$('#dB');B.innerHTML='';
+  const nWorks=b.author?list().filter(x=>x.author===b.author).length:0;
+  const right=el('div');right.append(el('h2',{text:b.title||nm(b)}));if(b.ko)right.append(el('p',{cls:'ko',text:b.ko}));
+  if(b.author)right.append(el('button',{cls:'au2',on:{click:()=>{dlg.close();F={...F0(),author:b.author};FOLDER='';go('lib')}}},b.author,el('small',{text:`${b.authorKo?` (${b.authorKo})`:''} · 작품 ${nWorks}`})));
+  const tg=el('div',{cls:'tags'});if(b.genre)tg.append(el('span',{cls:'tag',text:b.genre}));if(b.era)tg.append(el('span',{cls:'tag',text:b.era}));right.append(tg);
+  const hr=el('div');[1,2,3,4,5].forEach(i=>hr.append(el('button',{cls:'hbtn'+(i>(b.rating||0)?' off':''),'aria-label':i+'점',on:{click:()=>{b.rating=b.rating===i?i-1:i;saveBook(b);openBook(id)}}},'♥')));right.append(hr);
+  if(b.status==='done'&&b.finishedAt){const[y,m,d]=b.finishedAt.split('-');right.append(el('p',{cls:'hint',style:'margin:2px 0 0',text:`${y}년 ${+m}월 ${+d}일 완독`}))}
+  const cv=coverEl(b);cv.style.width='118px';B.append(el('div',{cls:'dtop'},cv,right));
+  const stb=el('div',{cls:'tags'});Object.entries(ST).forEach(([k,v])=>stb.append(el('button',{cls:'pill'+(b.status===k?' on':''),on:{click:()=>{setStatus(b,k);saveBook(b);openBook(id)}}},v)));
+  B.append(el('div',{},el('p',{cls:'lbl',text:'독서상태'}),stb));
+  const p=b.total?Math.min(100,Math.round((b.cur||0)/b.total*100)):0;
+  const ep=el('div');const hd=el('div',{style:'display:flex;justify-content:space-between;align-items:center'},el('p',{cls:'lbl',style:'margin:0',text:`회차 · ${b.complete?'완결':'연재'}`}));
+  if(b.url)hd.append(el('button',{cls:'circ',style:'border:0','aria-label':'회차 정보 새로고침',on:{click:async e=>{const x=e.currentTarget;x.disabled=true;toast('작품 페이지에서 회차 정보를 확인해요');try{const o=await fetchInfo(b.url);if(o.total)b.total=o.total;b.complete=o.complete;if(!b.introSrc&&o.introSrc)b.introSrc=o.introSrc;saveBook(b);openBook(id);toast('업데이트했어요')}catch(er){toast('확인하지 못했어요: '+er.message);x.disabled=false}}}},Object.assign(el('span'),{innerHTML:'<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'})));
+  ep.append(hd);
+  ep.append(el('div',{cls:'stp'},el('button',{'aria-label':'한 화 빼기',on:{click:()=>{if((b.cur||0)>0){b.cur--;const t=today();if(b.log&&b.log[t])b.log[t]--;saveBook(b);openBook(id)}}}},'−'),el('span',{text:`${b.cur||0} / ${b.total||'?'}화`}),el('button',{'aria-label':'한 화 더하기',on:{click:()=>{b.cur=(b.cur||0)+1;logRead(b,1);if(b.total&&b.cur>=b.total&&b.complete)setStatus(b,'done');saveBook(b);openBook(id)}}},'+')));
+  const tr=el('div',{cls:'track bigtrack'});tr.innerHTML=`<i style="width:${p}%"></i>`;ep.append(tr);B.append(ep);
+  if((b.keywords||[]).length){const k=el('div',{cls:'tags'});b.keywords.forEach(x=>k.append(el('span',{cls:'tag '+(/여주/.test(x)?'f':/남주/.test(x)?'m':/혐관|사둔/.test(x)?'x':''),text:x})));B.append(el('div',{},el('p',{cls:'lbl',text:'키워드'}),k))}
+  if(b.intro||b.introSrc){const d=el('details',{open:true});const box=el('div',{cls:'intro',text:b.intro||b.introSrc});let src=false;const sm=el('summary',{},'작품 소개');if(b.introSrc&&b.intro)sm.append(el('button',{cls:'lnk',on:{click:e=>{e.preventDefault();src=!src;box.textContent=src?b.introSrc:b.intro;e.currentTarget.textContent=src?'번역 보기':'원문 보기'}}},'원문 보기'));d.append(sm,box);B.append(d)}
+  const rv=el('details',{open:!!b.review});const rvt=el('div',{cls:'rev',contenteditable:'plaintext-only',text:b.review||''});rvt.dataset.ph='감상을 적어 보세요';rvt.addEventListener('blur',()=>{b.review=rvt.innerText.trim();saveBook(b,true)});if(!b.review)rvt.style.color='var(--mute)',rvt.textContent='눌러서 감상 적기',rvt.addEventListener('focus',()=>{if(!b.review){rvt.textContent='';rvt.style.color=''}},{once:true});rv.append(el('summary',{},'감상'),rvt);B.append(rv);
+  const fv=el('details');const fvt=el('textarea',{rows:3,placeholder:'예) 48화 고백 장면'});fvt.value=b.favs||'';fvt.onchange=()=>{b.favs=fvt.value;saveBook(b,true)};fv.append(el('summary',{},'재밌었던 화'),fvt);B.append(fv);
+  const mk=el('details');mk.append(el('summary',{},`책갈피 · 밑줄 메모${(b.marks||[]).length?' · '+b.marks.length:''}`));const mks=el('div',{cls:'marks'});
+  (b.marks||[]).slice().sort((x,y)=>x.n-y.n||x.i-y.i).forEach(m=>{const memo=el('input',{type:'text',placeholder:'메모'});memo.value=m.memo||'';memo.onchange=()=>{m.memo=memo.value;saveBook(b,true)};mks.append(el('div',{},el('b',{text:`${m.n}화`}),el('div',{text:m.ko||m.src||'',style:'cursor:pointer',on:{click:()=>{dlg.close();openTab(b.id);openChapter(b,m.n,null,m.i)}}}),memo,el('button',{cls:'lnk',style:'justify-self:end;min-height:32px',on:{click:()=>{b.marks=b.marks.filter(z=>z!==m);saveBook(b,true);openBook(id)}}},'지우기')))});
+  if(!(b.marks||[]).length)mks.append(el('p',{cls:'hint',text:'읽다가 문단을 누르고 책갈피를 누르면 여기 모여요'}));mk.append(mks);B.append(mk);
+  const c=el('div',{cls:'center'});c.append(el('button',{cls:'pill',style:'min-width:200px',on:{click:()=>{dlg.close();readBook(b)}}},'READ에서 읽기'));
+  if(/^https?:\/\//.test(b.url||''))c.append(el('a',{href:b.url,target:'_blank',rel:'noopener',style:'color:inherit;font-size:15px;text-underline-offset:3px'},'원본 사이트 열기 ↗'));B.append(c);
+  const del=el('button',{cls:'pill',on:{click:()=>{if(del.dataset.c){delBook(id);dlg.close()}else{del.dataset.c=1;del.textContent='정말 지울까요?'}}}},'지우기');
+  B.append(el('div',{cls:'foot'},del,el('button',{cls:'pill g',on:{click:()=>editBook(b)}},'고치기')));
+  if(!dlg.open)dlg.showModal();B.scrollTop=0;
+}
+function editBook(b0,prefillUrl){
+  const n=!b0;const b=b0?{...b0}:{id:uid(),status:'plan',rating:0,cur:0,total:0,keywords:[],created:Date.now(),log:{},glossary:[],repl:[],marks:[]};
+  $('#dT').textContent=n?'작품 등록':'고치기';const B=$('#dB');B.innerHTML='';
+  const f=(k,lab,type='text',ph='')=>{const i=el('input',{type,placeholder:ph});i.value=b[k]??'';i.dataset.k=k;return el('label',{},lab,i)};
+  if(n){const u=el('input',{type:'url',placeholder:'https://www.jjwxc.net/onebook.php?novelid=…'});u.value=prefillUrl||'';const ta=el('textarea',{rows:4,placeholder:'작품 페이지 내용 붙여넣기'});const st=el('span',{cls:'hint'});
+    const goBtn=el('button',{cls:'pill on',on:{click:async()=>{if(!u.value.trim()&&!ta.value.trim())return;st.textContent='뽑는 중… (10~40초)';goBtn.disabled=true;try{const o=u.value.trim()?await fetchInfo(u.value.trim()):await fetchInfo(ta.value,true);fill(o);if(u.value.trim())B.querySelector('[data-k=url]').value=u.value.trim();st.textContent='채웠어요. 확인하고 저장하세요.'}catch(e){st.textContent='뽑지 못했어요: '+e.message}goBtn.disabled=false}}},'뽑아오기');
+    B.append(el('div',{style:'border:1.5px dashed var(--line);border-radius:14px;padding:14px;display:grid;gap:8px'},el('b',{style:'font-weight:400',text:'주소로 자동 채우기'}),el('span',{cls:'hint',text:'작품 페이지나 회차 주소를 넣으면 원제, 제목 번역, 작가, 분류, 소개, 회차, 키워드를 뽑아요.'}),u,el('details',{},el('summary',{},'주소가 안 되면 페이지 내용 붙여넣기'),ta),el('div',{},goBtn,' ',st)))}
+  B.append(el('div',{cls:'row2'},f('title','원제'),f('ko','제목 번역')),el('div',{cls:'row2'},f('author','작가'),f('authorKo','작가 읽기')));
+  const sel=(k,lab,opts)=>{const s=el('select');s.dataset.k=k;s.append(el('option',{value:''},''));opts.forEach(o=>s.append(el('option',{value:o,selected:b[k]===o},o)));return el('label',{},lab,s)};
+  const cpl=el('input',{type:'checkbox'});cpl.checked=!!b.complete;
+  B.append(el('div',{cls:'row2'},sel('genre','장르',GEN),sel('era','시대',ERA),sel('status','독서상태',Object.keys(ST))));
+  B.querySelector('[data-k=status]').querySelectorAll('option').forEach(o=>{if(ST[o.value])o.textContent=ST[o.value]});
+  B.append(el('div',{cls:'row2'},f('cur','읽은 화','number'),f('total','전체 화','number'),el('label',{style:'align-content:end'},el('span',{},cpl,' 완결작'))));
+  const kw=el('input',{type:'text',placeholder:'회귀, 돈미새여주, 병약남주'});kw.value=(b.keywords||[]).join(', ');B.append(el('label',{},'키워드 (쉼표로 구분)',kw));
+  B.append(f('url','원본 주소 (작품 페이지)','url','https://'));
+  const intro=el('textarea',{rows:5});intro.value=b.intro||'';B.append(el('label',{},'작품 소개',intro));
+  let cover=b.cover||'';const cin=el('input',{type:'file',accept:'image/*'});cin.onchange=e=>{const fl=e.target.files[0];if(!fl)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),w=200,h=280;c.width=w;c.height=h;const x=c.getContext('2d'),r=Math.max(w/img.width,h/img.height);x.drawImage(img,(w-img.width*r)/2,(h-img.height*r)/2,img.width*r,img.height*r);cover=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(img.src);toast('표지를 넣었어요')};img.src=URL.createObjectURL(fl)};
+  B.append(el('label',{},'표지 이미지',cin));
+  function fill(o){for(const k of['title','ko','author','authorKo'])if(o[k])B.querySelector(`[data-k=${k}]`).value=o[k];if(o.genre)B.querySelector('[data-k=genre]').value=o.genre;if(o.era)B.querySelector('[data-k=era]').value=o.era;if(o.total)B.querySelector('[data-k=total]').value=o.total;cpl.checked=!!o.complete;if(o.keywords?.length)kw.value=o.keywords.join(', ');if(o.intro)intro.value=o.intro;b.introSrc=o.introSrc||b.introSrc}
+  B.append(el('div',{cls:'foot'},el('button',{cls:'pill',on:{click:()=>n?dlg.close():openBook(b.id)}},'취소'),el('button',{cls:'pill on',on:{click:()=>{
+    B.querySelectorAll('[data-k]').forEach(i=>{const k=i.dataset.k;b[k]=i.type==='number'?(+i.value||0):i.value.trim()});
+    b.complete=cpl.checked;b.keywords=kw.value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);b.intro=intro.value;b.cover=cover;
+    if(!b.title&&!b.ko){toast('제목을 적어 주세요');return}
+    if(b.status==='reading'&&!b.startedAt)b.startedAt=today();if(b.status==='done'&&!b.finishedAt)b.finishedAt=today();
+    saveBook(b);openBook(b.id)}}},'저장')));
+  if(!dlg.open)dlg.showModal();B.scrollTop=0;return b;
+}
+
+/* ---------- READ: tabs & start ---------- */
+let TABS=LS.get('tabs',[]).filter(Boolean),RB=LS.get('rb',null),READING=false,cur=null,curB=null,LINK=null,selP=-1,ctrl=null;
+const saveTabs=()=>{LS.set('tabs',TABS);LS.set('rb',RB)};
+function openTab(id){if(!TABS.includes(id))TABS.unshift(id);RB=id;saveTabs()}
+function closeTab(id){TABS=TABS.filter(t=>t!==id);if(RB===id){RB=TABS[0]||null;if(curB&&curB.id===id)backToStart()}saveTabs();renderRead()}
+function renderRead(){
+  TABS=TABS.filter(t=>books[t]);const b=books[RB];
+  $('#tabName').textContent=READING&&b?(b.title||nm(b)):'열린 작품 '+TABS.length;$('#tabCount').textContent=TABS.length;
+  $('#rStart').hidden=READING;$('#rView').hidden=!READING;$('#fab').hidden=view!=='read';
+  const lb=$('#linkBanner');const lk=books[LINK];lb.hidden=!lk;
+  if(lk){$('#linkText').innerHTML='';$('#linkText').append('「'+(lk.title||nm(lk))+'」 ',Object.assign(el('span'),{innerHTML:'읽을 사이트의 <b>작품 페이지</b>나 <b>1화 주소</b>를 넣어 주세요. 한 번 넣으면 이 소설과 이어져서, 다음부터는 소설 창의 ‘READ에서 읽기’로 바로 이어 읽어요.'}))}
+  drawRList();applyView();drawDeco();
+}
+function drawRList(){
+  const box=$('#rList');box.innerHTML='';
+  const L=list().filter(b=>b.url||(b.chUrls&&Object.keys(b.chUrls).length)||TABS.includes(b.id)).filter(b=>!b.hideRead).sort((a,b)=>(b.readAt||b.upd||0)-(a.readAt||a.upd||0));
+  if(!L.length){box.append(el('p',{cls:'rdesc',text:'읽기 시작한 작품이 여기 쌓여요. 서재의 소설 창에서 ‘READ에서 읽기’를 눌러도 돼요.'}));return}
+  for(const b of L){
+    const acts=el('div',{cls:'acts'},el('button',{on:{click:()=>readBook(b)}},'이음'),el('button',{on:{click:()=>dlBook(b)}},'받기'),el('button',{cls:'x','aria-label':'목록에서 빼기',on:{click:()=>{b.hideRead=true;saveBook(b,true);closeTab(b.id)}}},'×'));
+    box.append(el('div',{},el('b',{text:b.title||nm(b)}),acts,el('span',{text:host(b.url||urlFor(b,(b.cur||0)+1)||Object.values(b.chUrls||{})[0]||'')||'주소 없음'}),el('span',{text:`서재: ${b.ko||nm(b)}`})));
+  }
+}
+$('#tabPill').onclick=()=>{sheet('열린 작품',B=>{if(!TABS.length)B.append(el('p',{cls:'hint',text:'열린 작품이 없어요'}));TABS.forEach(id=>{const b=books[id];if(!b)return;B.append(el('div',{style:'display:flex;gap:8px;align-items:center'},el('button',{cls:'pill'+(id===RB?' on':''),style:'flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis',on:{click:()=>{closeSheet();readBook(b)}}},`${b.title||nm(b)} · ${b.cur||0}화`),el('button',{cls:'circ','aria-label':'닫기',on:{click:()=>{closeTab(id);closeSheet();$('#tabPill').click()}}},'×')))});B.append(el('button',{cls:'pill g',on:{click:()=>{closeSheet();backToStart()}}},'+ 새로 읽기'))})};
+$('#rPlus').onclick=()=>backToStart();
+$('#rGear').onclick=()=>openVS('viewer');
+$('#rMoon').onclick=()=>{VIEW.night=!VIEW.night;LS.set('view',VIEW);applyView()};
+$('#linkStop').onclick=()=>{LINK=null;renderRead()};
+$('#helpBtn').onclick=()=>openHelp();
+const BMK="javascript:(()=>{const t=[...document.querySelectorAll('p,div')].filter(e=>!e.querySelector('p,div')).map(e=>e.innerText.trim()).filter(s=>s.length>1).join('\\n');navigator.clipboard.writeText(t).then(()=>alert('본문을 복사했어요'),()=>prompt('복사해 주세요',t))})()";
+$('#bmk').value=BMK;$('#bmkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(BMK);toast('복사했어요')}catch(e){$('#bmk').select();toast('길게 눌러 복사해 주세요')}};
+function backToStart(){ctrl&&ctrl.abort();endObs.disconnect();READING=false;cur=null;curB=null;$('#selBtn').hidden=true;renderRead();drawDeco();scrollTo(0,0)}
+function readBook(b){
+  b.hideRead=false;openTab(b.id);if(view!=='read')go('read');
+  const has=jj(b.url)||(b.chUrls&&Object.keys(b.chUrls).length);
+  if(!has){LINK=b.id;backToStart();$('#rUrl').focus();return}
+  let n=(b.cur||0)+1;if(b.total&&n>b.total)n=b.total;openChapter(b,Math.max(1,n));
+}
+$('#rGo').onclick=async()=>{
+  const url=$('#rUrl').value.trim();if(!/^https?:\/\//.test(url)){toast('회차 주소를 넣어 주세요');return}
+  if(LINK&&books[LINK]){const b=books[LINK];LINK=null;$('#rUrl').value='';
+    if(jj(url)){b.url='https://www.jjwxc.net/onebook.php?novelid='+jj(url);saveBook(b,true);openTab(b.id);const m=/chapterid=(\d+)/.exec(url);openChapter(b,m?+m[1]:(b.cur||0)+1);return}
+    openTab(b.id);openChapter(b,null,{url,first:true});return}
+  pickBook(url);
+};
+function pickBook(url){
+  const matched=list().find(b=>(b.chUrls&&Object.values(b.chUrls).includes(url))||(jj(url)&&jj(url)===jj(b.url)));
+  if(matched){$('#rUrl').value='';openTab(matched.id);const m=/chapterid=(\d+)/.exec(url);openChapter(matched,m?+m[1]:null,{url});return}
+  sheet('어느 작품인가요?',B=>{
+    B.append(el('button',{cls:'pill on',on:{click:async e=>{e.currentTarget.disabled=true;e.currentTarget.textContent='작품 정보 뽑는 중…';try{const o=await fetchInfo(url);const b={id:uid(),status:'reading',rating:0,cur:0,keywords:[],created:Date.now(),log:{},glossary:[],repl:[],marks:[],startedAt:today(),...o,url:jj(url)&&!/chapterid/.test(url)?url:''};if(!b.title)b.title=host(url);saveBook(b,true);closeSheet();$('#rUrl').value='';openTab(b.id);if(b.url)openChapter(b,1);else openChapter(b,null,{url,first:true})}catch(er){toast('정보를 못 뽑았어요: '+er.message);e.currentTarget.disabled=false;e.currentTarget.textContent='새 작품으로 서재에 등록하고 읽기'}}}},'새 작품으로 서재에 등록하고 읽기'));
+    B.append(el('p',{cls:'hint',style:'margin:4px 0 0',text:'서재에 있는 작품이면 골라 주세요'}));
+    list().sort((a,b)=>(a.status==='reading'?0:1)-(b.status==='reading'?0:1)||(b.upd||0)-(a.upd||0)).forEach(b=>B.append(el('button',{cls:'pill',style:'text-align:left;overflow:hidden;text-overflow:ellipsis',on:{click:()=>{closeSheet();$('#rUrl').value='';openTab(b.id);openChapter(b,null,{url,first:!b.cur})}}},`${b.title||nm(b)} · ${b.cur||0}화`)));
+  });
+}
+$('#rGoTxt').onclick=()=>{
+  const p=$('#rSrc').value.split(/\n+/).map(s=>s.replace(/^[\s　]+|\s+$/g,'')).filter(Boolean);if(!p.length){toast('본문을 붙여넣어 주세요');return}
+  const go2=b=>{$('#rSrc').value='';openTab(b.id);openChapter(b,+$('#rSrcN').value||((b.cur||0)+1),{pasted:p})};
+  const b=books[LINK||RB];if(b){LINK=null;go2(b);return}
+  sheet('어느 작품인가요?',B=>list().forEach(x=>B.append(el('button',{cls:'pill',style:'text-align:left',on:{click:()=>{closeSheet();go2(x)}}},x.title||nm(x)))));
+};
+
+/* ---------- READ: chapter ---------- */
+function drawHead(b,n,ch){
+  const h=$('#rHead');h.innerHTML='';h.append(el('b',{text:`${n}화${ch&&ch.titleKo?' · '+ch.titleKo:''}`}));
+  h.append(el('span',{text:[ch&&ch.title,b.title,b.ko&&('서재: '+b.ko),host(urlFor(b,n)||b.url)].filter(Boolean).join(' · ')}));
+}
+async function openChapter(b,n,opt={},para){
+  ctrl&&ctrl.abort();ctrl=new AbortController();const sig=ctrl.signal;
+  READING=true;curB=b;RB=b.id;saveTabs();b.readAt=Date.now();cur=null;selP=-1;if(view!=='read')go('read');renderRead();
+  $('#rTxt').innerHTML='';$('#rBar').style.width='0';$('#rStat').textContent='불러오는 중…';$('#rHead').innerHTML='';scrollTo(0,0);
+  let ch=(n&&!opt.pasted&&!opt.fresh)?await getCh(b.id,n):null;
+  try{
+    if(!ch){
+      let src,title='';
+      if(opt.pasted)src=opt.pasted;
+      else{const url=opt.url||urlFor(b,n);
+        if(!url){$('#rStat').textContent=`${n}화 주소를 몰라요. 앞 화를 한 번 열거나, 새로 읽기에 ${n}화 주소를 넣어 주세요.`;return}
+        $('#rStat').textContent='본문 가져오는 중…';const f=await fetchCh(null,0,url,sig);
+        if(!n)n=f.num||(opt.first?1:(b.cur||0)+1);
+        b.chUrls=b.chUrls||{};if(!jj(b.url))b.chUrls[n]=url;if(/^https?:\/\//.test(f.next||''))b.chUrls[n+1]=f.next;saveBook(b,true);
+        src=f.paras;title=f.title;
+      }
+      ch={n,title,src,ko:src.map(()=>''),at:Date.now()};await putCh(b.id,n,ch);
+    }
+    cur=ch;drawHead(b,n,ch);drawTxt();saveBook(b,true);
+    if(para!=null)setTimeout(()=>$(`#rTxt [data-i="${para}"]`)?.scrollIntoView({block:'center'}),100);armEnd();
+    if(!ch.done){busy(1);await translateCh(b,ch,(k,t)=>{$('#rStat').textContent=`번역 중… ${Math.min(k+1,t)} / ${t}`;$('#rBar').style.width=k/t*100+'%';if(cur===ch)drawTxt()},sig);busy(0);if(cur===ch){drawHead(b,n,ch);drawTxt()}}
+    $('#rStat').textContent='번역 완료';$('#rBar').style.width='100%';
+  }catch(e){busy(0);if(e.name!=='AbortError')$('#rStat').textContent='멈췄어요: '+(e.message||e)+(cur?' · 번역된 데까지는 읽을 수 있어요. 다시 열면 이어서 해요':'')}
+}
+function busy(on){$('#rMascot').classList.toggle('busy',!!on)}
+function drawTxt(){
+  if(!cur)return;const t=$('#rTxt'),marks=new Set((curB.marks||[]).filter(m=>m.n===cur.n).map(m=>m.i));
+  t.innerHTML=cur.src.map((s,i)=>{const k=cur.ko[i];const o=(VIEW.orig||selP===i)?`<div class="orig">${esc(s)}</div>`:'';const acts=selP===i?`<div class="pacts"><button class="pill" data-a="mark">${marks.has(i)?'책갈피 빼기':'책갈피'}</button><button class="pill" data-a="fix">직접 고치기</button><button class="pill" data-a="re">이 문단만 다시 번역</button></div>`:'';return `<p class="para${selP===i?' sel':''}${marks.has(i)?' mk':''}" data-i="${i}">${k?esc(applyFix(k,curB)):'<span style="opacity:.4">…</span>'}</p>${o}${acts}`}).join('');
+  t.querySelectorAll('[data-a]').forEach(x=>x.onclick=e=>{e.stopPropagation();pAct(x.dataset.a,x)});
+  layoutPages();
+}
+$('#rTxt').addEventListener('click',e=>{
+  if(isPaged()){const r=$('#rTxt').getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<.3){turn(-1);return}if(x>.7){turn(1);return}}
+  if((getSelection()+'').trim())return;const p=e.target.closest('.para');if(!p)return;const i=+p.dataset.i;selP=selP===i?-1:i;const sl=$('#rTxt').scrollLeft;drawTxt();$('#rTxt').scrollLeft=sl;
+});
+async function pAct(a,btn){
+  const b=curB,i=selP;if(!b||i<0)return;
+  if(a==='mark'){b.marks=b.marks||[];const ex=b.marks.find(m=>m.n===cur.n&&m.i===i);if(ex)b.marks=b.marks.filter(m=>m!==ex);else b.marks.push({n:cur.n,i,ko:applyFix(cur.ko[i]||'',b),src:cur.src[i],memo:'',at:Date.now()});saveBook(b,true);toast(ex?'책갈피를 뺐어요':'책갈피에 넣었어요 · 소설 창에서 메모할 수 있어요');drawTxt()}
+  if(a==='re'){btn.textContent='번역 중…';try{const[t]=await trBatch(b,[cur.src[i]]);cur.ko[i]=t;await putCh(b.id,cur.n,cur);drawTxt()}catch(e){btn.textContent='실패: '+e.message}}
+  if(a==='fix'){const p=$(`#rTxt .para[data-i="${i}"]`);const ta=el('textarea',{rows:4});ta.value=cur.ko[i];p.replaceWith(ta);ta.focus();btn.textContent='저장';btn.onclick=async e=>{e.stopPropagation();cur.ko[i]=ta.value;await putCh(b.id,cur.n,cur);drawTxt()}}
+}
+/* paging */
+const isPaged=()=>VIEW.paged||VIEW.eink||VIEW.ebook;
+function layoutPages(){const t=$('#rTxt');if(!isPaged()){t.style.columnWidth='';t.style.height='';return}t.style.height=Math.max(300,innerHeight-t.getBoundingClientRect().top-90+scrollY*0)+'px';t.style.columnWidth=(t.clientWidth-2)+'px'}
+function turn(d){const t=$('#rTxt'),w=t.clientWidth+40,max=t.scrollWidth-t.clientWidth;
+  if(d>0&&t.scrollLeft>=max-5){markRead();if(cur)nextCh(1);return}
+  if(d<0&&t.scrollLeft<=5){if(cur&&cur.n>1)nextCh(-1);return}
+  t.scrollLeft=Math.round((t.scrollLeft+d*w)/w)*w;if(t.scrollLeft>=max-5)markRead()}
+let tx0=null;$('#rTxt').addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
+$('#rTxt').addEventListener('touchend',e=>{if(tx0==null||!isPaged())return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50)turn(dx<0?1:-1)},{passive:true});
+addEventListener('keydown',e=>{if(view!=='read'||!READING||document.querySelector('dialog[open]'))return;if(e.key==='ArrowRight'||e.key==='PageDown')isPaged()?turn(1):null;if(e.key==='ArrowLeft'||e.key==='PageUp')isPaged()?turn(-1):null});
+addEventListener('resize',()=>{if(READING)layoutPages()});
+/* progress */
+const endObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&!isPaged())markRead()});
+function armEnd(){endObs.disconnect();setTimeout(()=>endObs.observe($('#rEnd')),900)}
+function markRead(){const b=curB;if(!b||!cur||!cur.done)return;if(!isPaged()&&scrollY<150)return;const n=cur.n;if(n>(b.cur||0)){logRead(b,n-(b.cur||0));b.cur=n;if(b.total&&b.cur>=b.total&&b.complete)setStatus(b,'done');saveBook(b,true);toast(`${n}화까지 읽음 ✓`)}}
+function nextCh(d){if(!curB||!cur)return;if(d>0)markRead();const n=cur.n+d;if(n<1)return;if(d>0&&curB.total&&n>curB.total){toast('마지막 화예요');return}openChapter(curB,n)}
+$('#rNext').onclick=()=>nextCh(1);$('#rPrev').onclick=()=>nextCh(-1);
+
+/* ---------- selection → word sheet ---------- */
+document.addEventListener('selectionchange',()=>{const s=getSelection(),t=(s+'').trim();$('#selBtn').hidden=!(t&&t.length<=20&&view==='read'&&READING&&s.anchorNode&&$('#rTxt').contains(s.anchorNode))});
+$('#selBtn').onclick=()=>{const s=getSelection(),t=(s+'').trim();const p=s.anchorNode?.parentElement?.closest('[data-i]');openWord(t,p?+p.dataset.i:-1)};
+const isHan=t=>/[一-鿿]/.test(t);let wsPick=[],wsWrong='';
+async function openWord(t,i){
+  const b=curB||books[RB];if(!b)return;$('#selBtn').hidden=true;
+  $('#wsChars').innerHTML='';$('#wsHint').textContent='';$('#wsDst').value='';wsWrong='';
+  let src='';if(isHan(t))src=t;else{wsWrong=t}
+  $('#wsSrc').value=src;if(!$('#ws').open)$('#ws').showModal();
+  if(!src&&wsWrong&&i>=0&&cur){$('#wsHint').textContent='원문에서 이 이름을 찾는 중…';
+    try{const o=await gem(`중국어 원문 문단과 한국어 번역 문단이 있다. 번역의 "${wsWrong}"에 해당하는 원문 표기를 찾아라. {"src":"원문 표기"} JSON으로만 답하라.\n원문: ${cur.src[i]}\n번역: ${cur.ko[i]}`,{json:true,model:CFG.model2});src=String(o.src||'');$('#wsSrc').value=src;$('#wsHint').textContent=src?`번역에서 "${wsWrong}"(으)로 나온 이름이에요`:''}catch(e){$('#wsHint').textContent=''}}
+  if(src)readings(src);
+}
+let rdTok=0;
+async function readings(src){const tok=++rdTok;
+  $('#wsChars').innerHTML='<span class="hint" style="font-size:14px">한자 읽기 찾는 중…</span>';
+  try{const o=await gem(`중국어 이름 "${src}"를 한국 한자음으로 읽어라. 글자마다 가능한 한국 독음을 자주 쓰는 순서로 모두 적어라. {"ko":"가장 자연스러운 읽기","chars":[{"c":"글자","r":["독음1","독음2"]}]} JSON으로만 답하라.`,{json:true,model:CFG.model2});
+    if(tok!==rdTok)return;wsPick=(o.chars||[]).map(c=>({c:String(c.c||''),r:(c.r||[]).map(String),k:0}));if(!$('#wsDst').value)$('#wsDst').value=String(o.ko||wsPick.map(c=>c.r[0]||'').join(''));drawChars()}catch(e){$('#wsChars').innerHTML=''}
+}
+function drawChars(){const box=$('#wsChars');box.innerHTML='';wsPick.filter(c=>c.r.length>1).forEach(c=>{const sp=el('span',{},c.c);c.r.forEach((r,k)=>sp.append(el('button',{cls:'pill'+(k===c.k?' on':''),on:{click:()=>{c.k=k;$('#wsDst').value=wsPick.map(z=>z.r[z.k]||z.c).join('');drawChars()}}},r)));box.append(sp)})}
+$('#wsSrc').onchange=()=>{const v=$('#wsSrc').value.trim();if(isHan(v)){$('#wsDst').value='';readings(v)}};
+function wsGl(){const b=curB||books[RB],s=$('#wsSrc').value.trim(),d=$('#wsDst').value.trim();if(!b||!s||!d){toast('원문과 번역을 채워 주세요');return null}b.glossary=(b.glossary||[]).filter(g=>g.src!==s);b.glossary.push({src:s,dst:d});saveBook(b,true);return b}
+$('#wsGl').onclick=()=>{if(wsGl()){$('#ws').close();toast('이름표에 넣었어요 · 다음 번역부터 고정돼요')}};
+$('#wsRp').onclick=()=>{const b=curB||books[RB],w=wsWrong,d=$('#wsDst').value.trim();if(!b||!d){return}if(!w){toast('번역문에서 잘못 나온 이름을 꾹 눌러 골라야 치환할 수 있어요');return}b.repl=(b.repl||[]).filter(r=>r.from!==w);b.repl.push({from:w,to:d});saveBook(b,true);$('#ws').close();drawTxt();toast(`"${w}" → "${d}" 바꿨어요`)};
+$('#wsGo').onclick=()=>{const b=wsGl();if(!b)return;$('#ws').close();retranslate()};
+async function retranslate(){if(!curB||!cur)return;cur.ko=cur.ko.map(()=>'');cur.done=false;delete cur.titleKo;await putCh(curB.id,cur.n,cur);openChapter(curB,cur.n)}
+
+/* ---------- generic sheet ---------- */
+const shD=$('#sh');
+function sheet(title,build){$('#shT').textContent=title;const B=$('#shB');B.innerHTML='';build(B);if(!shD.open)shD.showModal();B.scrollTop=0}
+const closeSheet=()=>shD.close();
+
+/* ---------- FAB menu ---------- */
+const fm=$('#fmenu');
+$('#fab').onclick=e=>{e.stopPropagation();if(!fm.hidden){fm.hidden=true;return}
+  const b=curB||books[RB];const md=(b&&b.model)||CFG.model;
+  const items=[['나이트 모드',()=>{VIEW.night=!VIEW.night;LS.set('view',VIEW);applyView()}],['앞으로 미리 번역',openPrefetch],['다시 번역',()=>{if(!cur)return toast('먼저 한 화를 열어 주세요');retranslate()}],['새로고침',()=>{if(!cur||!curB)return toast('먼저 한 화를 열어 주세요');openChapter(curB,cur.n,{fresh:true})}],['단어장',openGloss],['이름표 제안 받기',openSuggest],[`번역 모델 · ${md===CFG.model?'기본':md}`,openModel],['재밌었던 화로',()=>{if(!cur||!curB)return;curB.favs=((curB.favs||'')+(curB.favs?'\n':'')+`${cur.n}화${cur.titleKo?' '+cur.titleKo:''}`).trim();saveBook(curB,true);toast('재밌었던 화에 넣었어요')}],['기록',()=>{const x=curB||books[RB];if(x)openBook(x.id);else toast('열린 작품이 없어요')}],['목차',openToc],['뷰어 설정',()=>openVS('viewer')],['도우미 (사용법)',openHelp]];
+  fm.innerHTML='';items.forEach(([t,f])=>fm.append(el('button',{on:{click:()=>{fm.hidden=true;f()}}},t)));fm.hidden=false};
+document.addEventListener('click',e=>{if(!fm.hidden&&!fm.contains(e.target))fm.hidden=true});
+
+/* ---------- glossary / suggestions / model / toc ---------- */
+function glRow(box,a,b,p1,p2){const r=el('div');const i1=el('input',{type:'text',placeholder:p1}),i2=el('input',{type:'text',placeholder:p2});i1.value=a;i2.value=b;r.append(i1,el('span',{text:'→'}),i2,el('button',{'aria-label':'지우기',on:{click:()=>r.remove()}},'×'));box.append(r)}
+function openGloss(){const b=curB||books[RB];if(!b)return toast('먼저 작품을 열어 주세요');
+  sheet('단어장 · '+(b.title||nm(b)),B=>{
+    const g=el('div',{cls:'gl'}),r=el('div',{cls:'gl'});(b.glossary||[]).forEach(x=>glRow(g,x.src,x.dst,'원문','번역'));(b.repl||[]).forEach(x=>glRow(r,x.from,x.to,'잘못된 표기','바른 표기'));
+    B.append(el('b',{style:'font-weight:400',text:'이 작품 이름표'}),el('span',{cls:'hint',text:'번역할 때 꼭 이대로 옮겨요'}),g,el('button',{cls:'pill',style:'justify-self:start',on:{click:()=>glRow(g,'','','원문','번역')}},'+ 이름표'));
+    B.append(el('b',{style:'font-weight:400',text:'이 작품 치환'}),el('span',{cls:'hint',text:'번역문에서 왼쪽 글자를 오른쪽으로 바로 바꿔 보여줘요 (다시 번역 안 해도 돼요)'}),r,el('button',{cls:'pill',style:'justify-self:start',on:{click:()=>glRow(r,'','','잘못된 표기','바른 표기')}},'+ 치환'));
+    B.append(el('p',{cls:'hint',text:'모든 작품에 쓰는 고정 단어는 번역 설정에 있어요.'}));
+    const rd=el=>[...el.children].map(x=>[...x.querySelectorAll('input')].map(i=>i.value.trim()));
+    B.append(el('div',{cls:'foot'},el('button',{cls:'pill',on:{click:()=>{closeSheet();openVS('tr')}}},'고정 단어 보기'),el('button',{cls:'pill on',on:{click:()=>{b.glossary=rd(g).filter(x=>x[0]).map(([src,dst])=>({src,dst}));b.repl=rd(r).filter(x=>x[0]).map(([from,to])=>({from,to}));saveBook(b,true);closeSheet();drawTxt();toast('저장했어요 · 이름표는 다시 번역하면 반영돼요')}}},'저장')));
+  })}
+async function openSuggest(){const b=curB||books[RB];if(!b||!cur)return toast('먼저 한 화를 열어 주세요');
+  sheet('이름표 제안',async B=>{B.append(el('p',{cls:'hint',text:'이번 화에서 이름을 찾는 중…'}));
+    try{const have=new Set((b.glossary||[]).map(g=>g.src));const r=await gem(`다음 중국 웹소설 본문에 나오는 인물 이름, 호칭, 지명, 고유명사를 찾아 한국 한자음 독음으로 옮겨라. [{"src":"원문","dst":"한국어"}] JSON 배열로만 답하라. 최대 25개.\n${cur.src.join('\n').slice(0,7000)}`,{json:true,model:CFG.model2});
+      const L=(Array.isArray(r)?r:[]).filter(g=>g&&g.src&&!have.has(g.src));B.innerHTML='';if(!L.length){B.append(el('p',{cls:'hint',text:'새로 넣을 이름이 없어요'}));return}
+      const rows=L.map(g=>{const c=el('input',{type:'checkbox'});c.checked=true;const i=el('input',{type:'text'});i.value=String(g.dst||'');const d=el('div',{style:'display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center'},c,el('span',{text:String(g.src),style:'font-size:18px'}),i);B.append(d);return{c,i,src:String(g.src)}});
+      B.append(el('button',{cls:'pill on',on:{click:()=>{b.glossary=b.glossary||[];rows.filter(x=>x.c.checked&&x.i.value.trim()).forEach(x=>{b.glossary=b.glossary.filter(g=>g.src!==x.src);b.glossary.push({src:x.src,dst:x.i.value.trim()})});saveBook(b,true);closeSheet();toast('이름표에 넣었어요 · 다시 번역하면 반영돼요')}}},'고른 이름 이름표에 넣기'));
+    }catch(e){B.innerHTML='';B.append(el('p',{cls:'hint',text:'찾지 못했어요: '+e.message}))}})}
+function openModel(){const b=curB||books[RB];
+  sheet('번역 모델',B=>{B.append(el('p',{cls:'hint',text:b?`「${b.title||nm(b)}」에만 쓸 모델을 고를 수 있어요. 기본은 번역 설정의 모델이에요.`:'기본 모델은 번역 설정에서 바꿔요.'}));
+    const opts=[['',`기본 (${CFG.model})`],['gemini-2.5-flash','gemini-2.5-flash'],['gemini-2.5-pro','gemini-2.5-pro'],['gemini-2.5-flash-lite','gemini-2.5-flash-lite'],['gemini-3-flash-preview','gemini-3-flash-preview'],['gemini-3-pro-preview','gemini-3-pro-preview']];
+    opts.forEach(([v,l])=>B.append(el('button',{cls:'pill'+(((b&&b.model)||'')===v?' on':''),style:'text-align:left',on:{click:()=>{if(b){b.model=v||undefined;saveBook(b,true)}closeSheet();toast('바꿨어요')}}},l)));
+    const i=el('input',{type:'text',placeholder:'직접 입력 (예: gemini-2.5-flash)'});B.append(i,el('button',{cls:'pill',on:{click:()=>{if(b&&i.value.trim()){b.model=i.value.trim();saveBook(b,true);closeSheet()}}}},'이 모델 쓰기'));})}
+async function openToc(){const b=curB||books[RB];if(!b)return toast('먼저 작품을 열어 주세요');const have=await chNums(b.id);
+  sheet('목차 · '+(b.title||nm(b)),B=>{const max=Math.max(b.total||0,(b.cur||0)+1,...have,...Object.keys(b.chUrls||{}).map(Number),1);
+    B.append(el('div',{cls:'foot',style:'justify-content:space-between;align-items:center'},el('span',{cls:'hint',text:`번역됨 ${have.size}화 · 읽음 ${b.cur||0}화`}),el('button',{cls:'pill',on:{click:()=>dlBook(b)}},'번역본 전체 받기')));
+    const box=el('div',{cls:'toc'});for(let n=1;n<=max;n++){const st=[n<=(b.cur||0)?'읽음':'',have.has(n)?'번역됨':''].filter(Boolean).join(' · ');box.append(el('button',{cls:cur&&cur.n===n&&curB===b?'cur':'',on:{click:()=>{closeSheet();openChapter(b,n)}}},`${n}화`,el('span',{text:st})))}
+    B.append(box);setTimeout(()=>box.querySelector('.cur')?.scrollIntoView({block:'center'}),50)})}
+
+/* ---------- prefetch ---------- */
+let pf=null,wl=null;
+async function lockOn(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(pf&&document.visibilityState==='visible')lockOn()});
+function pfShow(t){const s=$('#pfStat');if(s)s.textContent=t;const g=$('#pfBadge');g.hidden=!pf;g.textContent='미리 번역 · '+t}
+$('#pfBadge').onclick=()=>openPrefetch();
+function openPrefetch(){const b=curB||books[RB];if(!b)return toast('먼저 작품을 열어 주세요');
+  sheet('앞으로 미리 번역',B=>{const n=el('input',{type:'number',min:1,max:100,style:'width:90px'});n.value=LS.get('pfN',20);
+    B.append(el('p',{cls:'hint',style:'margin:0',text:`「${b.title||nm(b)}」 ${(b.cur||0)+1}화부터 뒷 화를 한꺼번에 번역해 둬요. 밤에 번역이 느리면 아침에 돌려 두세요. 번역하는 동안 앱을 켜 두세요 (화면이 꺼지지 않게 잡아 둬요).`}));
+    B.append(el('div',{style:'display:flex;gap:8px;align-items:center'},'다음 ',n,' 화 ',pf?el('button',{cls:'pill',on:{click:()=>pf&&pf.abort()}},'멈추기'):el('button',{cls:'pill on',on:{click:()=>{LS.set('pfN',+n.value||20);startPrefetch(b,+n.value||20);openPrefetch()}}},'미리 번역 시작')));
+    B.append(el('p',{cls:'hint',id:'pfStat',text:pf?$('#pfBadge').textContent.replace('미리 번역 · ',''):''}))})}
+async function startPrefetch(b,N){if(pf)return;pf=new AbortController();await lockOn();let ok=0;const start=(b.cur||0)+1;
+  try{for(let n=start;n<start+N;n++){if(b.total&&n>b.total)break;let ch=await getCh(b.id,n);if(ch&&ch.done){ok++;continue}
+      if(!ch){const url=urlFor(b,n);if(!url){pfShow(`${n}화 주소를 몰라요. 그 앞 화를 한 번 열면 이어서 할 수 있어요`);break}
+        pfShow(`${n}화 가져오는 중 (${ok}/${N})`);const f=await fetchCh(null,0,url,pf.signal);if(!jj(b.url)){b.chUrls=b.chUrls||{};b.chUrls[n]=url;if(/^https?:/.test(f.next||''))b.chUrls[n+1]=f.next;saveBook(b,true)}
+        ch={n,title:f.title,src:f.paras,ko:f.paras.map(()=>''),at:Date.now()};await putCh(b.id,n,ch)}
+      await translateCh(b,ch,(k,t)=>pfShow(`${n}화 번역 ${k}/${t} (${ok}/${N} 완료)`),pf.signal);ok++}
+    pfShow(`끝났어요 · ${ok}화 번역돼 있어요`)}
+  catch(e){pfShow(e.name==='AbortError'?`멈췄어요 · ${ok}화 번역됨`:`멈췄어요: ${e.message} · ${ok}화 번역됨. 다시 누르면 이어서 해요`)}
+  pf=null;$('#pfBadge').hidden=true;try{wl&&wl.release()}catch(e){}toast('미리 번역: '+ok+'화 준비됐어요')}
+
+/* ---------- downloads ---------- */
+async function chList(b){const out=[];try{for(const k of await idb.keys()){const m=/^ch:(.+):(\d+)$/.exec(String(k));if(m&&m[1]===b.id){const c=await idb.get(k);if(c&&c.ko&&c.ko.some(Boolean))out.push(c)}}}catch(e){}return out.sort((x,y)=>x.n-y.n)}
+const chText=(b,c)=>`${c.n}화${c.titleKo?' '+c.titleKo:''}${c.title?' ('+c.title+')':''}\n\n`+c.ko.map(t=>applyFix(t||'',b)).filter(Boolean).join('\n\n');
+function saveTxt(name,text){const a=el('a',{href:URL.createObjectURL(new Blob(['﻿'+text],{type:'text/plain;charset=utf-8'})),download:name.replace(/[\\/:*?"<>|]/g,'')+'.txt'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+async function dlBook(b){const L=await chList(b);if(!L.length){toast('번역된 화가 아직 없어요');return}saveTxt(`${nm(b)} ${L[0].n}-${L[L.length-1].n}화`,`${b.title}${b.ko?'\n'+b.ko:''}${b.author?'\n'+b.author+(b.authorKo?' ('+b.authorKo+')':''):''}\n\n\n`+L.map(c=>chText(b,c)).join('\n\n\n'));toast(`${L.length}화를 txt로 받았어요`)}
+
+/* ---------- help ---------- */
+function openHelp(){sheet('READ 사용법',B=>{B.classList.add('help');[
+ ['작품 잇기','서재의 소설 창에서 ‘READ에서 읽기’를 누르고, 처음 한 번만 작품 페이지(진강)나 1화 주소를 넣으면 이어져요. 다음부터는 바로 이어 읽어요.'],
+ ['새로 읽기','회차 주소를 넣고 읽기를 누르면 본문을 가져와 번역해요. 서재에 없는 작품이면 정보를 뽑아 바로 등록해 줘요.'],
+ ['읽은 화 체크','번역된 화를 끝까지 내리면(쪽 넘기기는 마지막 쪽) 그 화까지 읽은 걸로 자동 체크돼서 홈 진행률과 기록에 바로 쌓여요.'],
+ ['문단 메뉴','문단을 누르면 원문과 함께 책갈피 · 직접 고치기 · 이 문단만 다시 번역이 나와요.'],
+ ['이름 고정','이름을 꾹 눌러 고른 뒤 ‘단어장에 추가’를 누르세요. 한자마다 읽는 법을 고를 수 있고, 이 작품 이름표나 치환에 넣을 수 있어요.'],
+ ['오른쪽 아래 메뉴','나이트 모드, 앞으로 미리 번역, 다시 번역, 새로고침(원문 다시 가져오기), 단어장, 이름표 제안, 번역 모델, 목차, 뷰어 설정이 있어요.'],
+ ['미리 번역','밤엔 번역이 느리니 아침에 뒷 화를 한꺼번에 번역해 두세요. 번역한 화는 저장돼서 인터넷 없이도 바로 열려요.'],
+ ['막힌 사이트','주소로 안 열리면 ‘본문 붙여넣기’를 쓰거나, 북마크로 본문 복사하기를 써 보세요.'],
+ ['백업','기록은 이 폰에만 저장돼요. 번역 설정 맨 아래에서 가끔 백업 파일을 받아 두세요.']].forEach(([h,p])=>B.append(el('div',{},el('h4',{text:h}),el('p',{text:p}))))})}
+
+/* ---------- viewer / screen / translate settings ---------- */
+const vs=$('#vs');let VT='viewer';
+$$('#vs [data-t]').forEach(x=>x.onclick=()=>openVS(x.dataset.t));
+function applyView(){
+  const v={...VIEW};if(v.ebook){v.bg='#e8e7e3';v.fg='#2b2b2b';v.font='"Gowun Batang",serif'}if(v.eink){v.bg='#ffffff';v.fg='#000000';v.ink=false}
+  if(v.night&&!v.eink){v.bg='#1f1d1b';v.fg='#d9d1c8'}
+  document.documentElement.dataset.theme=v.night?'dark':'';
+  const r=document.documentElement.style;r.setProperty('--rbg',v.bg);r.setProperty('--rfg',v.fg);r.setProperty('--fs',v.fs+'px');r.setProperty('--lh',v.lh);r.setProperty('--mg',v.mg+'px');r.setProperty('--rf',v.font);
+  const rd=$('#read');rd.classList.toggle('paged',isPaged());rd.classList.toggle('ink',!!v.ink);rd.classList.toggle('eink',!!v.eink);
+  document.querySelector('meta[name=theme-color]').content=view==='read'?v.bg:(v.night?'#1f1c1a':'#f3f2ef');
+  if(READING)layoutPages();
+}
+const setV=(k,val)=>{VIEW[k]=val;LS.set('view',VIEW);applyView()};
+function tgl(label,desc,k){const c=el('input',{type:'checkbox',cls:'sw','aria-label':label});c.checked=!!VIEW[k];c.onchange=()=>{setV(k,c.checked);if(READING)drawTxt()};return el('label',{cls:'tg'},el('b',{text:label}),c,el('span',{text:desc}))}
+function rng(label,k,min,max,step,unit){const i=el('input',{type:'range',min,max,step});i.value=VIEW[k];const o=el('span',{text:VIEW[k]+unit});i.oninput=()=>{setV(k,+i.value);o.textContent=i.value+unit};return el('label',{},el('span',{style:'display:flex;justify-content:space-between'},label,o),i)}
+function openVS(t){VT=t;$$('#vs [data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===t));const B=$('#vsB');B.innerHTML='';
+  if(t==='viewer'){
+    B.append(tgl('이북 모드 (이 기기만)','이잉크 리더기용: 흰 종이에 까만 글씨, 움직임 없이. 화면 오른쪽 · 왼쪽을 톡 누르거나 밀면 한 쪽씩 넘어가요 (가운데는 평소처럼 문단 열기).','eink'));
+    B.append(tgl('이북 느낌','살짝 회색빛 무광 종이 · 부드러운 검정 글씨 · 명조(고운바탕) · 쪽 넘기기로 읽어요. 끄면 원래 설정 그대로예요.','ebook'));
+    B.append(tgl('쪽 넘기기','스크롤 대신 한 쪽씩: 화면 오른쪽 · 왼쪽을 톡 누르거나 밀면 넘어가요 (가운데는 평소처럼 문단 열기).','paged'));
+    B.append(tgl('잉크 번짐','글자 가장자리를 아주 살짝 부드럽게 해서, 종이에 잉크가 앉은 느낌을 내요.','ink'));
+    B.append(tgl('원문 같이 보기','문단마다 중국어 원문을 아래에 같이 보여줘요.','orig'));
+    const sw=el('div',{cls:'swatch'});const all=[...SWATCH,...(VIEW.my||[])];all.forEach(([bg,fg])=>sw.append(el('button',{cls:VIEW.bg===bg&&VIEW.fg===fg?'on':'',style:`background:${bg};color:${fg}`,on:{click:()=>{VIEW.bg=bg;VIEW.fg=fg;LS.set('view',VIEW);applyView();openVS('viewer')}}},'가')));
+    const cb=el('input',{type:'color'}),cf=el('input',{type:'color'});cb.value=VIEW.bg;cf.value=VIEW.fg;cb.oninput=()=>setV('bg',cb.value);cf.oninput=()=>setV('fg',cf.value);
+    B.append(el('details',{open:true},el('summary',{},'색 조합'),sw,el('div',{style:'display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap'},el('label',{style:'display:flex;gap:6px;align-items:center'},'바탕 ',cb),el('label',{style:'display:flex;gap:6px;align-items:center'},'글씨 ',cf),el('button',{cls:'pill',on:{click:()=>{VIEW.my=[...(VIEW.my||[]),[VIEW.bg,VIEW.fg]].slice(-8);LS.set('view',VIEW);openVS('viewer')}}},'+ 지금 색 저장'),el('button',{cls:'pill',on:{click:()=>{VIEW.my=[];LS.set('view',VIEW);openVS('viewer')}}},'내 조합 지우기'))));
+    const fs=el('select');[...FONTS,...(UF?[[`"UserFont",serif`,UF+' (올린 글꼴)']]:[])].forEach(([v,l])=>fs.append(el('option',{value:v,selected:VIEW.font===v},l)));fs.onchange=()=>setV('font',fs.value);
+    const fu=el('input',{type:'file',accept:'.ttf,.otf,.woff,.woff2',hidden:true});fu.onchange=async()=>{const f=fu.files[0];if(!f)return;try{const buf=await f.arrayBuffer();await loadUF(f.name.replace(/\.\w+$/,''),buf);await idb.set('font',{name:UF,data:buf});setV('font','"UserFont",serif');toast('글꼴을 넣었어요');openVS('viewer')}catch(e){toast('글꼴을 읽지 못했어요')}};
+    B.append(el('label',{},'글꼴',fs),el('label',{cls:'pill',style:'justify-self:start;color:var(--ink)'},'글꼴 파일 올리기',fu));
+    B.append(rng('글자 크기','fs',14,28,.5,'px'),rng('줄 간격','lh',1.4,2.6,.05,''),rng('여백','mg',10,48,2,'px'));
+  }
+  if(t==='screen'){
+    B.append(el('p',{cls:'hint',style:'margin:0',text:'갖고 있는 그림을 올려 홈과 READ를 꾸며요. 배경이 투명한 PNG가 제일 예뻐요. 그림은 이 기기에만 저장돼요.'}));
+    const slots=[['st0','읽는 중 스티커'],['st1','읽을 예정 스티커'],['st2','완독 스티커'],['st3','하차 스티커'],['side','홈 오른쪽 그림'],['ban1','홈 배너 1 (왼쪽)'],['ban2','홈 배너 2 (오른쪽)'],['corner','위쪽 마스코트'],['corner2','홈 아래 장식'],['mascot','READ 마스코트']];
+    const g=el('div',{cls:'slots'});slots.forEach(([k,l])=>{const th=el('div',{cls:'th'});const im=decoImg(k,['st0','st1','st2','st3','corner','mascot'].includes(k));if(im)th.append(im);const fi=el('input',{type:'file',accept:'image/*',hidden:true});fi.onchange=async()=>{const f=fi.files[0];if(!f)return;DECO[k]=await shrink(f,k.startsWith('ban')?900:520);await idb.set('deco',DECO);render();openVS('screen')};
+      g.append(el('div',{},th,l,el('div',{cls:'bt'},el('label',{},'바꾸기',fi),DECO[k]?el('button',{on:{click:async()=>{delete DECO[k];await idb.set('deco',DECO);render();openVS('screen')}}},'지우기'):'')))});
+    B.append(g);B.append(tgl('나이트 모드','앱 전체를 어둡게 해요. READ 위쪽 달 버튼과 같아요.','night'));
+  }
+  if(t==='tr'){
+    const kI=(lab,v,ph='')=>{const i=el('input',{type:'password',autocomplete:'off',placeholder:ph});i.value=v||'';return[el('label',{},lab,i),i]};
+    const [k0l,k0]=kI('Gemini API 키 (기본)',CFG.key,'AIza…');B.append(k0l,el('p',{cls:'hint',style:'margin:0',text:'Google AI Studio(aistudio.google.com)의 Get API key에서 받아요. 키는 이 기기에만 저장돼요.'}));
+    const ks=[1,2,3,4].map(n=>{const[l,i]=kI('예비 키 '+n,(CFG.keys||[])[n-1]);B.append(l);return i});
+    B.append(el('p',{cls:'hint',style:'margin:0',text:'앞 키가 한도(429)에 걸리면 다음 키로 바로 넘어가요. 무료 키를 여러 개 돌려쓰면 구글 약관에 걸려 계정이 막힐 수 있어요.'}));
+    const mi=(lab,v)=>{const i=el('input',{type:'text',list:'mdl'});i.value=v;return[el('label',{},lab,i),i]};const[ml,m1]=mi('번역 모델',CFG.model),[ml2,m2]=mi('주소 읽기 · 정보 뽑기 모델',CFG.model2);
+    const dl=el('datalist',{id:'mdl'});['gemini-2.5-flash','gemini-2.5-pro','gemini-2.5-flash-lite','gemini-3-flash-preview','gemini-3-pro-preview'].forEach(v=>dl.append(el('option',{value:v})));B.append(ml,ml2,dl);
+    const note=el('textarea',{rows:9});note.value=CFG.note;const fix=el('textarea',{rows:8});fix.value=CFG.fix;
+    B.append(el('label',{},'번역 노트 (모든 작품)',note),el('label',{},'고정 단어 (모든 작품) · 한 줄에 원문/번역',fix),el('button',{cls:'pill',style:'justify-self:start',on:{click:()=>{note.value=DEF_NOTE;fix.value=DEF_FIX}}},'노트 · 고정 단어 처음 값으로'));
+    const st=el('p',{cls:'hint',style:'margin:0'});
+    const read=()=>{CFG.key=k0.value.trim();CFG.keys=ks.map(i=>i.value.trim()).filter(Boolean);CFG.model=m1.value.trim()||'gemini-2.5-flash';CFG.model2=m2.value.trim()||CFG.model;CFG.note=note.value.trim()||DEF_NOTE;CFG.fix=fix.value.replace(/​/g,'').trim();KI=0;saveCfg()};
+    B.append(el('div',{cls:'foot'},el('button',{cls:'pill',on:{click:async()=>{read();st.textContent='확인 중…';try{const r=await gem('"你好，世界"를 한국어로 번역해서 번역문만 답해.');st.textContent='연결됐어요 ✓ '+r.trim().slice(0,30)}catch(e){st.textContent='안 돼요: '+e.message}}}},'연결 확인'),el('button',{cls:'pill on',on:{click:()=>{read();toast('저장했어요');vs.close()}}},'저장')),st);
+    B.append(el('hr',{style:'border:0;border-top:1.5px dashed var(--line);width:100%'}),el('b',{style:'font-weight:400',text:'백업'}),el('p',{cls:'hint',style:'margin:0',text:'기록 · 번역본 · 꾸미기는 이 기기 브라우저에 저장돼요. 기기를 바꾸거나 데이터를 지우기 전에 받아 두세요.'}));
+    const bi=el('input',{type:'file',accept:'.json,application/json',hidden:true});bi.onchange=async()=>{const f=bi.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.books)Object.assign(books,o.books);for(const[k,v]of Object.entries(o.ch||{}))await idb.set(k,v);if(o.deco){DECO=o.deco;await idb.set('deco',DECO)}persist();render();toast('불러왔어요')}catch(x){toast('백업 파일을 읽지 못했어요')}};
+    B.append(el('div',{cls:'foot',style:'justify-content:flex-start'},el('button',{cls:'pill',on:{click:async()=>{const all={books,ch:{},deco:DECO};try{for(const k of await idb.keys())if(String(k).startsWith('ch:'))all.ch[k]=await idb.get(k)}catch(e){}const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'})),download:'소설서재-백업-'+today()+'.json'});document.body.append(a);a.click();a.remove()}}},'백업 파일 받기'),el('label',{cls:'pill',style:'color:var(--ink)'},'백업 불러오기',bi)));
+  }
+  if(!vs.open)vs.showModal();B.scrollTop=0;
+}
+$('#mascotBtn').onclick=()=>openVS('screen');
+function shrink(f,max){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,max/Math.max(img.width,img.height));c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/png'))};img.onerror=rej;img.src=URL.createObjectURL(f)})}
+let UF='';async function loadUF(name,buf){const ff=new FontFace('UserFont',buf);await ff.load();document.fonts.add(ff);UF=name}
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{books=await idb.get('books')||{}}catch(e){toast('이 브라우저에서는 저장이 안 돼요')}
+  try{DECO=await idb.get('deco');if(!DECO){DECO={};const s=await idb.get('stickers');if(s&&s.length){s.slice(0,4).forEach((u,i)=>DECO['st'+i]=u);DECO.mascot=s[1]||s[0]}await idb.set('deco',DECO)}}catch(e){DECO={}}
+  try{const f=await idb.get('font');if(f)await loadUF(f.name,f.data)}catch(e){}
+  applyView();render();if(!CFG.key)setTimeout(()=>openVS('tr'),500);
+})();
+navigator.storage?.persist?.();
+
+}
+</script>
+</body>
+</html>
