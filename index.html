@@ -433,17 +433,22 @@ INTRO_KO: 작품 소개 전체를 자연스러운 한국어로 번역`;
 async function fetchWebNovel(rawUrl,signal){
   const url=trimUrl(rawUrl);
   const target=encodeURIComponent(url);
-  const proxies=[
-    'https://api.allorigins.win/raw?url='+target,
-    'https://corsproxy.io/?url='+target,
-    'https://api.codetabs.com/v1/proxy?quest='+target
+  let proxies=[
+    ['allorigins','https://api.allorigins.win/raw?url='+target],
+    ['allorigins2','https://api.allorigins.win/get?url='+target,'json'],
+    ['corsproxy','https://corsproxy.io/?url='+target],
+    ['codetabs','https://api.codetabs.com/v1/proxy?quest='+target],
+    ['thingproxy','https://thingproxy.freeboard.io/fetch/'+url]
   ];
-  let last='';
-  for(const proxy of proxies){
+  // 마지막으로 성공한 중계 서버를 먼저 써요
+  const good=LS.get('goodProxy','');proxies.sort((a,b)=>(b[0]===good)-(a[0]===good));
+  let last='';const errs=[];
+  for(const [pname,proxy,kind] of proxies){
+    const to=new AbortController(),tm=setTimeout(()=>to.abort(),20000),onAb=()=>to.abort();signal&&signal.addEventListener('abort',onAb);
     try{
-      const r=await fetch(proxy,{signal,cache:'no-store'});
-      if(!r.ok)throw new Error('프록시 응답 '+r.status);
-      const html=await r.text();
+      const r=await fetch(proxy,{signal:to.signal,cache:'no-store'});
+      if(!r.ok)throw new Error('응답 '+r.status);
+      let html=await r.text();if(kind==='json'){try{html=JSON.parse(html).contents||''}catch(e){html=''}}
       if(!html||html.length<400||/Just a moment|Enable JavaScript and cookies|Cloudflare Ray ID/i.test(html))
         throw new Error('사이트 본문을 받지 못했어요');
       const doc=new DOMParser().parseFromString(html,'text/html');
@@ -478,19 +483,20 @@ async function fetchWebNovel(rawUrl,signal){
       if(paras.length<3){
         paras=article.innerText.split(/\n+/).map(s=>s.replace(/^[\s　]+|\s+$/g,'')).filter(Boolean);
       }
-      const cleaned=paras.filter(x=>!/^目录$|^上一页$|^下一页$|^上一章$|^下一章$|^尾页$/.test(x));
+      const cleaned=paras.filter(x=>!/^目录$|^上一页$|^下一页$|^上一章$|^下一章$|^尾页$/.test(x)&&!/52书库|52shuku|收藏网址|推荐给朋友/i.test(x));
       if(cleaned.length<3)throw new Error('본문 문단이 충분하지 않아요');
       if(badPage(title,cleaned))throw new Error('소설 본문이 아닌 다른 페이지가 왔어요');
+      LS.set('goodProxy',pname);
       return {title,novel:title,num:(title.match(/[第\(（](\d+)[章话\)）]/)||[])[1]*1||0,next,paras:cleaned};
     }catch(e){
-      if(e.name==='AbortError')throw e;
-      last=e.message||String(e);
-    }
+      if(signal&&signal.aborted)throw Object.assign(new Error('멈춤'),{name:'AbortError'});
+      last=e.name==='AbortError'?'시간 초과':(e.message||String(e));errs.push(pname+': '+last);
+    }finally{clearTimeout(tm);signal&&signal.removeEventListener('abort',onAb)}
   }
-  throw new Error('페이지를 가져오지 못했어요. 네트워크 또는 프록시 접근이 차단됐어요. ('+last+')');
+  throw new Error('본문을 가져오지 못했어요 ('+errs.join(' / ')+')');
 }
 async function fetchCh(b,n,url,signal){
-  const cleanUrl=trimUrl(url);
+  const cleanUrl=trimUrl(url);let pErr='';
   if(!jj(cleanUrl)){
     try{
       const f=await fetchWebNovel(cleanUrl,signal);
@@ -503,7 +509,7 @@ async function fetchCh(b,n,url,signal){
       return f;
     }catch(e){
       if(e.name==='AbortError')throw e;
-      // 프록시 파싱 실패 시 기존 Gemini url_context 방식으로 폴백
+      pErr=e.message||String(e); // 실패하면 Gemini로 한 번 더 시도
     }
   }
   const t=await gem(`다음 주소의 중국 웹소설 회차 페이지를 열어라: ${cleanUrl}
@@ -516,12 +522,12 @@ NEXT: 다음 화 주소 (없으면 비움)
 =====
 본문 첫 문단
 본문 둘째 문단
-(문단마다 한 줄씩)`,{url:true,model:CFG.model2,signal});
+(문단마다 한 줄씩)`,{url:true,model:CFG.model2,signal}).catch(e=>{if(e.name==='AbortError')throw e;throw new Error((pErr?pErr+' · ':'')+'Gemini도 열지 못했어요: '+e.message)});
   const clean=t.replace(/```[a-z]*/g,''),i=clean.indexOf('=====');
   const head=tagged(i>=0?clean.slice(0,i):clean.split('\n').slice(0,5).join('\n'));
   const body=i>=0?clean.slice(i).replace(/^=+/,'') :clean.replace(/^(NOVEL|NUM|TITLE|NEXT):.*$/gm,'');
   const paras=body.split(/\n+/).map(s=>s.replace(/^[\s　=]+|\s+$/g,'')).filter(Boolean);
-  if(badPage(head.TITLE,paras))throw new Error('소설 본문이 아닌 다른 페이지가 왔어요. 본문 붙여넣기로 해 주세요');
+  if(badPage(head.TITLE,paras))throw new Error(pErr||'소설 본문을 받지 못했어요');
   if(paras.length<3)throw new Error('본문을 못 가져왔어요. 유료·로그인 회차이거나 Gemini가 못 여는 사이트일 수 있어요. 본문 붙여넣기로 해 주세요');
   const next=trimUrl(head.NEXT||'');
   if(b&&okUrl(next)){b.chUrls=b.chUrls||{};b.chUrls[n+1]=next;saveBook(b,true)}
@@ -953,9 +959,9 @@ function openPrefetch(){const b=curB||books[RB];if(!b)return toast('먼저 작�
 async function startPrefetch(b,N){if(pf)return;pf=new AbortController();await lockOn();let ok=0;const start=(b.cur||0)+1;
   try{for(let n=start;n<start+N;n++){if(b.total&&n>b.total)break;let ch=await getCh(b.id,n);if(ch&&!ch.noSrc&&badPage(ch.title,ch.src)){try{await idb.del(chK(b.id,n))}catch(e){}ch=null}if(ch&&ch.done){ok++;continue}
       if(!ch){const url=trimUrl(urlFor(b,n));if(!url){pfShow(`${n}화 주소를 몰라요. 그 앞 화를 한 번 열면 이어서 할 수 있어요`);break}
-        pfShow(`${n}화 가져오는 중 (${ok}/${N})`);const f=await fetchCh(null,0,url,pf.signal);if(!jj(b.url)){b.chUrls=b.chUrls||{};b.chUrls[n]=url;if(okUrl(f.next))b.chUrls[n+1]=f.next;saveBook(b,true)}
+        let f=null,er=null;for(let tr=0;tr<3&&!f;tr++){pfShow(`${n}화 가져오는 중${tr?` (다시 시도 ${tr}/2)`:''} (${ok}/${N})`);try{f=await fetchCh(null,0,url,pf.signal)}catch(x){if(x.name==='AbortError')throw x;er=x;await sleep(6000*(tr+1))}}if(!f)throw er;if(!jj(b.url)){b.chUrls=b.chUrls||{};b.chUrls[n]=url;if(okUrl(f.next))b.chUrls[n+1]=f.next;saveBook(b,true)}
         ch={n,title:f.title,src:f.paras,ko:f.paras.map(()=>''),at:Date.now()};await putCh(b.id,n,ch)}
-      await translateCh(b,ch,(k,t)=>pfShow(`${n}화 번역 ${k}/${t} (${ok}/${N} 완료)`),pf.signal);ok++}
+      await translateCh(b,ch,(k,t)=>pfShow(`${n}화 번역 ${k}/${t} (${ok}/${N} 완료)`),pf.signal);ok++;await sleep(1500)}
     pfShow(`끝났어요 · ${ok}화 번역돼 있어요`)}
   catch(e){pfShow(e.name==='AbortError'?`멈췄어요 · ${ok}화 번역됨`:`멈췄어요: ${e.message} · ${ok}화 번역됨. 다시 누르면 이어서 해요`)}
   pf=null;$('#pfBadge').hidden=true;try{wl&&wl.release()}catch(e){}toast('미리 번역: '+ok+'화 준비됐어요')}
