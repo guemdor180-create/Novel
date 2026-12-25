@@ -1198,26 +1198,56 @@ navigator.storage?.persist?.();
 /* ---------- txt import ---------- */
 const CNUM={'零':0,'〇':0,'一':1,'二':2,'两':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
 function cn2n(s){if(/^\d+$/.test(s))return +s;let total=0,sec=0,num=0;for(const ch of s){if(ch in CNUM){num=CNUM[ch]}else if(ch==='十'){sec+=(num||1)*10;num=0}else if(ch==='百'){sec+=num*100;num=0}else if(ch==='千'){sec+=num*1000;num=0}else if(ch==='万'||ch==='萬'){total+=(sec+num)*10000;sec=0;num=0}}return total+sec+num}
-const HEAD=/^\s*(?:第\s*([0-9０-９零〇一二两兩三四五六七八九十百千万萬]+)\s*[章节節回话話]|제\s*(\d+)\s*[장화]|(\d+)\s*화(?:\s|$)|chapter\s*(\d+))/i;
+const CN='0-9０-９零〇一二两兩三四五六七八九十百千万萬';
+/* 제목 앞에 붙는 것: 괄호, 正文, 《책 제목》, 第一卷 이름 */
+const PRE='(?:[☆★◇◆○●■□※]+\\s*[、,，.．:：]?\\s*(?:\\d{1,4}\\s*[、,，.．:：]?\\s*(?=第))?)?(?:[\\[【（(〈#*=~·.、_—-]+\\s*)?(?:(?:正文|VIP章节|vip章节)\\s*)?(?:《[^》]{1,40}》\\s*)?(?:第\\s*['+CN+']+\\s*[卷部集]\\s*(?:[^，。！？“”\\s]{0,20}\\s+)?|卷\\s*['+CN+']+\\s*(?:[^，。！？“”\\s]{0,20}\\s+)?)?[\\[【（(]?\\s*';
+const HZH=new RegExp('^'+PRE+'第\\s*(['+CN+']+)\\s*([章回節节話话])(.*)$');
+const HKO=/^(?:제\s*(\d+)\s*[장화]|(\d+)\s*화(?:\s|$)|chapter\s*(\d+))/i;
 async function decodeTxt(file){
   const buf=await file.arrayBuffer(),u=new Uint8Array(buf);
   if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
   if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(buf);
-  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){}
-  const score=(t,re)=>(t.match(re)||[]).length-(t.match(/�/g)||[]).length*5;
-  const gb=new TextDecoder('gb18030').decode(buf),kr=new TextDecoder('euc-kr').decode(buf);
-  return score(gb.slice(0,20000),/[一-鿿]/g)>=score(kr.slice(0,20000),/[가-힣]/g)?gb:kr;
+  const u8=new TextDecoder('utf-8').decode(buf),bad=(u8.match(/\ufffd/g)||[]).length;
+  if(bad<=u8.length*.005)return u8.replace(/\ufffd/g,''); // 몇 글자 깨진 UTF-8도 살린다
+  const score=(t,re)=>(t.match(re)||[]).length-(t.match(/\ufffd/g)||[]).length*5,COM=/[的一是不了在人有我他她你这這个個们們来來说說章]/g;
+  const L=['gb18030','big5'].map(e=>new TextDecoder(e).decode(buf)),kr=new TextDecoder('euc-kr').decode(buf);
+  const zh=score(L[0].slice(0,20000),COM)>=score(L[1].slice(0,20000),COM)?L[0]:L[1];
+  return score(zh.slice(0,20000),/[一-鿿]/g)>=score(kr.slice(0,20000),/[가-힣]/g)?zh:kr;
+}
+function headOf(line){
+  const m=HZH.exec(line);
+  if(m){const num=cn2n(m[1].replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)))||0,rest=m[3],u=/[章回]/.test(m[2]),lab=`第${m[1]}${m[2]}`;
+    if(line.length<=60){if(!u&&/[，。？！,?!”"]/.test(rest))return null;if(u&&/^(?:的|里|中|末|开头|结尾)/.test(rest)&&/[，。]/.test(rest))return null;return {n:num,title:line.replace(/^[☆★◇◆○●■□※]+\s*[、,，.．:：]?\s*(?:\d{1,4}\s*[、,，.．:：]?\s*(?=第))?/,'').replace(/^[\[【（(〈#*=~·.、_—\s-]+/,'').replace(/[】\])）〉#*=~\s]+$/,'')||lab,body:''}}
+    if(!u)return null;
+    /* 제목 뒤에 본문이 같은 줄로 붙은 경우 */
+    const g=/^\s*[:：]?\s*([^，。！？“”"]{0,30}?)(?:[\]】）)]\s*|\s{2,}|\u3000|\s)(.+)$/.exec(rest);
+    return g&&g[1]?{n:num,title:lab+g[1],body:g[2].trim()}:{n:num,title:lab,body:rest.trim()}}
+  /* 진강식 제목: ☆、12 제목 */
+  const st=line.length<=60&&/^[☆★]\s*[、,，.．:：]\s*(\d{0,4})\s*[、,，.．:：]?\s*(.*)$/.exec(line);if(st&&(st[1]||st[2]))return {n:+st[1]||-1,title:st[2]||st[1],body:''};
+  if(line.length<=60){const k=HKO.exec(line);if(k)return {n:+(k[1]||k[2]||k[3])||0,title:line.replace(/^\d+\s*화\s*/,'').trim(),body:''};if(/^(?:番外|外传|后记|後記)[^，。？！]{0,25}$/.test(line))return {n:-1,title:line,body:''}}
+  return null;
+}
+/* 줄바꿈 없는 긴 글은 문장 끝에서 문단으로 */
+const longP=p=>{if(p.length<=700)return [p];const out=[];let c='';for(const x of p.match(/[^。！？!?…]+[。！？!?…]*[”」』"]*|[。！？!?…”]+/g)||[p]){c+=x;if(c.length>150){out.push(c.trim());c=''}}if(c.trim())out.push(c.trim());return out};
+function cutBy(text){
+  const S=[],lead=[];
+  for(const raw of text.split('\n')){const line=raw.trim();if(!line)continue;const h=headOf(line);
+    if(h&&!(h.n===-1&&!S.length)){const p=S[S.length-1];if(p&&!p.paras.length&&p.title===h.title)S.pop();S.push({v:h.n,title:h.title,paras:h.body?[h.body]:[]})}
+    else (S.length?S[S.length-1].paras:lead).push(line)}
+  /* 목차처럼 본문이 없는 제목은 빼고, 번호는 그다음에 매긴다 */
+  const R=[],dup=new Set();let last=0;
+  for(const c of S){if(!c.paras.length)continue;c.paras=c.paras.flatMap(longP);const key=c.v+c.title+'\n'+c.paras.join('\n');if(dup.has(key))continue;dup.add(key);
+    const n=c.v>last&&(!R.length||c.v-last<=300)?c.v:last+1;last=n;R.push({n,title:c.title,paras:c.paras})}
+  R.lead=lead.join('\n').slice(0,3000);return R;
 }
 function splitChapters(text){
-  const lines=text.replace(/\r/g,'').split('\n');const out=[];let curC=null,seq=0;
-  for(const raw of lines){const line=raw.replace(/^[\s　﻿]+|\s+$/g,'');if(!line)continue;
-    const m=line.length<=60&&HEAD.exec(line);
-    if(m){const v=(m[1]||m[2]||m[3]||m[4]||'').replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248));let n=cn2n(v)||0;seq++;if(!n||(out.length&&n<=out[out.length-1].n&&n<seq-5))n=(out.length?out[out.length-1].n:0)+1;
-      curC={n,title:line.replace(/^\d+\s*화\s*/,'').trim(),paras:[]};out.push(curC);continue}
-    if(curC)curC.paras.push(line);
-  }
-  /* drop duplicate numbers (keep first), drop empty */
-  const seen=new Set();return out.filter(c=>c.paras.length&&!seen.has(c.n)&&seen.add(c.n));
+  text=text.replace(/\r\n?|[\u2028\u2029\u0085\f\v]/g,'\n').replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g,'');
+  let L=cutBy(text);
+  /* 줄바꿈 없이 이어진 파일: 1, 2, 3… 차례로 늘어나는 '第N章' 앞에서 끊는다 */
+  if(L.length<3){let prev=null,cnt=0;const t=text.replace(new RegExp('第\\s*(['+CN+']+)\\s*[章回]','g'),(m,a)=>{const v=cn2n(a.replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)));if(prev===null||(v>prev&&v<=prev+3)){prev=v;cnt++;return '\n'+m}return m});
+    if(cnt>=3){const M=cutBy(t);if(M.length>L.length)L=M}}
+  if(L.length)return L;
+  return L;
 }
 const langOf=t=>{const h=(t.match(/[가-힣]/g)||[]).length,c=(t.match(/[一-鿿]/g)||[]).length;return h>c?'ko':'zh'};
 function openImport(b0){
