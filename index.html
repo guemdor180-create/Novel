@@ -241,7 +241,7 @@ details.box[open]>summary::before{content:"▾"}
     <p class="rdesc">본문을 가져와 번역하고, 끝에서 다음 편으로 넘어가요. 번역한 회차는 저장돼서 다시 열면 바로 나와요.</p>
     <button class="pill" id="impBtn" style="margin:6px 0">txt 파일 불러오기 (원문 · 번역본)</button>
     <details><summary>막힌 사이트는 북마크로 본문 복사하기</summary><p class="rdesc">아래 글을 복사해 크롬 북마크의 주소 칸에 넣고 이름을 '본문복사'로 저장하세요. 막힌 회차 페이지에서 주소창에 '본문복사'를 쳐서 누르면 본문이 복사돼요. 돌아와서 위 ‘복사한 본문 번역하기’를 누르면 돼요.</p><textarea id="bmk" rows="3" readonly></textarea><button class="pill" id="bmkCopy" style="margin-top:8px">복사</button></details>
-    <button class="lnk" id="helpBtn">? READ 사용법 (도우미)</button>
+    <button class="lnk" id="helpBtn">? READ 사용법 (도우미)</button> <span class="hint">12월 26일 버전</span>
     <div class="rlabel">읽던 작품</div>
     <div class="rlist" id="rList"></div>
   </div>
@@ -372,6 +372,7 @@ const nm=b=>b.ko||b.title||'제목 없음';
 const DEF_NOTE="1. 한국어가 아닌 다른 언어나 한글이 아닌 다른 문자를 쓰지 않고, 모두 한국어로 번역한다. 따라서 개인 이름, 지명, 건물 이름 등의 번역은 중국어가 아닌 한국 한자의 발음을 따른다. 예시) '周青林'는 '주청림'으로 번역한다.\n2. 번역이 어렵더라도 상황에 가장 알맞는 한국어 표현으로 번역한다.\n3. 내용은 제목과 소제목, HTML 태그로 감싸진 부분을 포함해 빠짐없이 전부 번역한다.\n4. 큰 따옴표로 둘러싸인 대화는 구어체 비공식 연설로 번역해야 합니다.\n5. 소설에 언급된 사람, 장소 또는 건물의 일부 이름은 미리 한국어로 변경되었습니다. 'ㄴ', 'ㄹ'와 같이 한국어로 두성법칙을 적용하지 마십시오.\n6. 번역 결과에서 한국어 단어와 자연 아랍어 번호를 변환하지 말고 원래 문자를 유지하십시오.\n7. 문장이나 단어를 임의로 생략하지 말고 번역하십시오. 또한 원문에 있는 내용만 번역하고 절대 별도의 이야기나 세부 사항을 추가하지 마십시오.\n8. 큰따옴표 기호 안의 대화가 아닌, 일반 문장의 종결어미를 '~ 했다'  '~ 한다' 등의 어투로 마무리한다. 존댓말은 쓰지 않는다.\n9. 명사 및 성명 번역시, 한자를 한국어로 음차하여 번역하고, 따로 본문을 표시하지 아니한다. 따라서 사람의 이름은 한자의 중국어 발음이 아닌 한자의 한국어 음차를 따른다.\n10. 한번 번역한 이름 그대로 계속 번역한다.",DEF_FIX="原主/원주인\n主角/주인공\n攻/공\n受/수\n穿越者/차원이동자\n马甲/마갑\n系统/시스템\n鲛人/교인\n阿哥/황자\n人鱼/인어\n死神/사신\n冷峻/냉랭\n安排/안배\n大厦/빌딩\n京都/수도\n光脑/광뇌\n我姐/누나\n我哥/형";
 let CFG=Object.assign({note:DEF_NOTE,fix:DEF_FIX,key:'',keys:[],model:'gemini-2.5-flash',model2:'gemini-2.5-flash',think:false,auto:true,names:true},LS.get('cfg',{}));
 if(!CFG.keys||!CFG.keys.length)CFG.keys=[CFG.paidKey].filter(Boolean);
+const VER='12월 26일 버전';
 const saveCfg=()=>LS.set('cfg',CFG);
 const SWATCH=[['#ffffff','#222222'],['#efe6d4','#3b322a'],['#d6d3ce','#2b2b2b'],['#6d6d6d','#f1f1f1'],['#2e2e2e','#dcdcdc'],['#2f6b55','#f1f1e8'],['#eeeeee','#333333'],['#ecebe3','#333333'],['#cfe0c3','#2d3a28'],['#f1efe4','#3a3a3a'],['#fdfcfa','#3a322d'],['#9bb98f','#1f2a1c']];
 let VIEW=Object.assign({bg:'#fdfcfa',fg:'#3a322d',fs:18,lh:1.95,mg:22,font:'"Gowun Batang",serif',orig:false,paged:false,eink:false,ebook:false,ink:false,night:false,my:[]},LS.get('view',{}));
@@ -1251,7 +1252,7 @@ function splitChapters(text){
 }
 const langOf=t=>{const h=(t.match(/[가-힣]/g)||[]).length,c=(t.match(/[一-鿿]/g)||[]).length;return h>c?'ko':'zh'};
 function openImport(b0){
-  sheet('txt 파일 불러오기',B=>{
+  sheet('txt 파일 불러오기 · '+VER,B=>{
     let target=b0||books[RB]||null,parsed=null,lang='zh';
     const pick=el('select');pick.append(el('option',{value:''},'작품 고르기'));list().sort((a,b)=>(b.upd||0)-(a.upd||0)).forEach(x=>pick.append(el('option',{value:x.id,selected:target&&x.id===target.id},x.title||nm(x))));pick.onchange=()=>{target=books[pick.value]||null;show()};
     const fi=el('input',{type:'file',accept:'.txt,text/plain',hidden:true});const info=el('div',{cls:'hint',style:'line-height:1.8'});
@@ -1259,7 +1260,7 @@ function openImport(b0){
     B.append(el('p',{cls:'hint',style:'margin:0',text:'소설 전체가 담긴 txt 파일을 회차 제목(第1章 · 제1장 · 1화 등)으로 나눠서 저장해요. 중국어 원문이면 나중에 미리 번역으로 차례대로 번역하고, 이미 번역한 한국어 txt면 번역본 그대로 넣어요.'}));
     B.append(el('label',{},'작품',pick),el('label',{cls:'pill',style:'justify-self:start;color:var(--ink)'},'txt 파일 고르기',fi),info,el('label',{style:'display:flex;gap:8px;align-items:center;color:var(--ink)'},over,'이미 있는 화도 덮어쓰기'),go);
     function show(){if(!parsed){info.textContent='';go.disabled=true;return}
-      if(!parsed.length){info.textContent='회차 제목을 찾지 못했어요. 회차마다 “第1章”, “제1장”, “1화”처럼 제목 줄이 있어야 나눌 수 있어요.';go.disabled=true;return}
+      if(!parsed.length){info.textContent='회차 제목을 찾지 못했어요. 이 화면을 캡처해서 보여 주세요. 파일 첫 부분: '+(parsed.lead||'').replace(/\n/g,' / ').slice(0,200);go.disabled=true;return}
       const f=parsed[0],l=parsed[parsed.length-1];info.innerHTML='';info.append(`${lang==='ko'?'한국어 번역본':'중국어 원문'} · ${parsed.length}화 찾았어요`,el('br'),`처음: ${f.n}화 ${f.title}`,el('br'),`마지막: ${l.n}화 ${l.title}`);go.disabled=!target;if(!target)info.append(el('br'),'작품을 먼저 골라 주세요')}
     fi.onchange=async()=>{const f=fi.files[0];if(!f)return;info.textContent='읽는 중…';try{const t=await decodeTxt(f);lang=langOf(t.slice(0,30000));parsed=splitChapters(t)}catch(e){info.textContent='파일을 읽지 못했어요';return}show()};
     go.onclick=async()=>{if(!target||!parsed)return;go.disabled=true;let saved=0,skip=0;
